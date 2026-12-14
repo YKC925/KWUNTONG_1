@@ -1,0 +1,3961 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《遊觀塘》構思與步移法寫作助手</title>
+    <style>
+        /* ====================================================================
+           1. 零外部依賴設計系統：響應式卡片、高對比可讀性與 A4 專用列印樣式
+           ==================================================================== */
+        :root {
+            --bg-page: #FFFBF0;
+            --bg-card: #FFFFFF;
+            --primary: #059669;
+            --primary-dark: #047857;
+            --primary-light: #ECFDF5;
+            --primary-border: #A7F3D0;
+            --amber: #D97706;
+            --amber-light: #FEF3C7;
+            --danger: #DC2626;
+            --danger-dark: #B91C1C;
+            --slate: #0F172A;
+            --slate-800: #1E293B;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --border-gray: #E5E7EB;
+            --radius-xl: 24px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 頂部導覽列 */
+        .app-header {
+            background: linear-gradient(135deg, #047857 0%, #0D9488 55%, #047857 100%);
+            color: #FFFFFF;
+            padding: 14px 20px;
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        .header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: #FCD34D;
+            color: #064E3B;
+            font-weight: 900;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: clamp(18px, 2.4vw, 22px);
+            font-weight: 900;
+            letter-spacing: 0.02em;
+        }
+
+        .brand-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #D1FAE5;
+            margin-top: 3px;
+        }
+
+        .status-pill {
+            background: rgba(0, 0, 0, 0.24);
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34D399;
+            display: inline-block;
+        }
+
+        .status-dot.offline {
+            background: #FBBF24;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .student-pill {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.38);
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 老師示範模式浮動橫幅 */
+        .teacher-demo-bar {
+            background: #1E293B;
+            color: #FDE68A;
+            padding: 10px 20px;
+            border-bottom: 2px solid #F59E0B;
+        }
+
+        .teacher-demo-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        /* 全域 Toast 訊息區 */
+        .toast-container {
+            position: fixed;
+            top: 76px;
+            right: 16px;
+            z-index: 80;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 340px;
+            pointer-events: none;
+        }
+
+        .toast-item {
+            background: #1E293B;
+            color: #FFFFFF;
+            padding: 11px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: var(--shadow-lg);
+            border-left: 5px solid #38BDF8;
+            animation: slideIn 0.2s ease;
+        }
+
+        .toast-item.success { border-left-color: #10B981; background: #064E3B; }
+        .toast-item.warning { border-left-color: #F59E0B; background: #78350F; }
+        .toast-item.error { border-left-color: #EF4444; background: #7F1D1D; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 按鈕與觸控目標 */
+        .btn {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 11px 16px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.12s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #059669, #0D9488);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        }
+        .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #047857, #0F766E); }
+
+        .btn-ghost-light {
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.42);
+        }
+        .btn-ghost-light:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+
+        .btn-dark { background: var(--slate); color: #FFFFFF; }
+        .btn-dark:hover:not(:disabled) { background: #1E293B; }
+
+        .btn-amber { background: #F59E0B; color: #111827; }
+        .btn-amber:hover:not(:disabled) { background: #D97706; }
+
+        .btn-danger { background: var(--danger); color: #FFFFFF; }
+        .btn-danger:hover:not(:disabled) { background: var(--danger-dark); }
+
+        .btn-secondary { background: #E2E8F0; color: #1E293B; }
+        .btn-secondary:hover:not(:disabled) { background: #CBD5E1; }
+
+        .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+
+        /* 主容器與卡片 */
+        .main-container {
+            flex: 1;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 22px 16px 52px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 2px solid var(--primary-border);
+            border-radius: var(--radius-xl);
+            padding: 22px;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 22px;
+        }
+
+        @media (min-width: 640px) {
+            .card { padding: 28px; }
+        }
+
+        /* 登入卡片 */
+        .login-card {
+            max-width: 560px;
+            margin: 14px auto;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .login-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 28px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 800;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #D1D5DB;
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 700;
+            color: #111827;
+            background: #FFFFFF;
+            transition: border-color 0.15s ease;
+        }
+
+        .form-input:focus { outline: none; border-color: var(--primary); }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .helper-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* 7 大景點網格 */
+        .spots-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        @media (min-width: 640px) {
+            .spots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (min-width: 1024px) {
+            .spots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+        .spot-card {
+            background: #FFFFFF;
+            border: 2px solid var(--border-gray);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+
+        .spot-card:hover { border-color: #34D399; background: #F0FDF4; }
+
+        .spot-card.selected {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+        }
+
+        .spot-badge-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            color: #FFFFFF;
+            font-weight: 900;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 五段切換分頁 */
+        .sections-tabs {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        @media (min-width: 640px) {
+            .sections-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        }
+
+        .sec-tab {
+            border: 2px solid var(--border-gray);
+            background: #FFFFFF;
+            border-radius: var(--radius-lg);
+            padding: 12px;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s ease;
+        }
+
+        .sec-tab:hover { border-color: #6EE7B7; }
+        .sec-tab.done { border-color: #34D399; background: #ECFDF5; color: #065F46; }
+        .sec-tab.active {
+            border-color: var(--primary-dark);
+            background: var(--primary);
+            color: #FFFFFF;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* 工具列與選項卡片 */
+        .toolbar-box {
+            background: #FFFBEB;
+            border: 1px solid #FDE68A;
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .toolbar-top {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        @media (min-width: 768px) {
+            .toolbar-top {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+
+        .toolbar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            min-height: 180px;
+        }
+
+        @media (min-width: 768px) {
+            .options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .option-card {
+            background: #FFFFFF;
+            border: 2px solid var(--border-gray);
+            border-radius: var(--radius-lg);
+            padding: 15px;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            transition: all 0.15s ease;
+        }
+
+        .option-card:hover { border-color: #34D399; background: #F0FDF4; }
+
+        .option-card.selected {
+            border-color: var(--primary);
+            background: #ECFDF5;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+        }
+
+        .option-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .num-tag {
+            background: #FEF3C7;
+            color: #92400E;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 2px 9px;
+            border-radius: 8px;
+        }
+
+        .option-card.selected .num-tag { background: var(--primary); color: #FFFFFF; }
+
+        .option-text {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1F2937;
+            line-height: 1.55;
+        }
+
+        /* 已選提示框 */
+        .selected-banner {
+            background: #ECFDF5;
+            border: 2px solid #10B981;
+            border-radius: var(--radius-lg);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        /* 工作紙與作文預覽 */
+        .ws-outline-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .ws-outline-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        .ws-box {
+            border: 1px solid #CBD5E1;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            background: #FFFFFF;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+        }
+
+        .ws-box:hover { border-color: var(--primary); }
+
+        .essay-preview-box {
+            background: #FFFDF7;
+            border: 1px solid #FDE68A;
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-top: 12px;
+        }
+
+        .essay-paragraph {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            line-height: 2;
+            letter-spacing: 0.04em;
+            color: #111827;
+        }
+
+        /* 教師控制台 */
+        .teacher-hero {
+            background: var(--slate);
+            color: #FFFFFF;
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 22px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        @media (min-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid #334155;
+            border-radius: var(--radius-lg);
+            padding: 16px;
+        }
+
+        .pwd-box {
+            margin-top: 18px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid #475569;
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        @media (min-width: 1024px) {
+            .pwd-box {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+
+        .submissions-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        @media (min-width: 1024px) {
+            .submissions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        .sub-card {
+            border: 2px solid var(--border-gray);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            background: #FFFFFF;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        /* 彈窗 Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 60;
+        }
+
+        .modal-panel {
+            background: #FFFFFF;
+            border-radius: var(--radius-xl);
+            max-width: 480px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .modal-panel.wide { max-width: 680px; }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: none;
+            background: #F3F4F6;
+            color: #374151;
+            font-weight: 900;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .modal-close:hover { background: #E5E7EB; }
+
+        /* A4 專用列印樣式（當瀏覽器阻擋彈出視窗時作為同頁列印保障） */
+        @media print {
+            html, body {
+                background: #FFFFFF !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .no-print, .app-header, .teacher-demo-bar, .toast-container, .modal-backdrop,
+            #view-login, #view-teacher, #spots-grid, #options-grid, .toolbar-box, .sections-tabs {
+                display: none !important;
+            }
+            #view-student, #material-workspace {
+                display: block !important;
+            }
+            #view-student > .card:not(#print-worksheet-area),
+            #material-workspace > .card:not(#print-worksheet-area) {
+                display: none !important;
+            }
+            .main-container {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                display: block !important;
+            }
+            #print-worksheet-area {
+                display: block !important;
+                border: 2px solid #111827 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 12mm !important;
+                margin: 0 !important;
+                width: 100% !important;
+                page-break-inside: avoid;
+            }
+            .ws-outline-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+            .ws-box {
+                border: 1px solid #374151 !important;
+                border-radius: 6px !important;
+                padding: 8px 10px !important;
+            }
+            .essay-preview-box {
+                border: 1px solid #374151 !important;
+                background: #FFFFFF !important;
+                padding: 12px !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部導覽列 -->
+    <header class="app-header no-print">
+        <div class="header-inner">
+            <div class="brand-box">
+                <div class="brand-logo">遊</div>
+                <div>
+                    <h1 class="brand-title">《遊觀塘》構思與步移法寫作助手</h1>
+                    <div class="brand-meta">
+                        <span class="status-pill">
+                            <span id="sync-status-dot" class="status-dot offline"></span>
+                            <span id="sync-status-text">本機同步就緒</span>
+                        </span>
+                        <span class="status-pill">課室房號：<strong id="header-room-code">KT2026</strong></span>
+                        <span id="role-badge-pill" class="status-pill hidden" style="background:#D97706; color:#FFFFFF;">學生模式</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div id="student-badge" class="student-pill hidden">
+                    <span id="student-badge-text"></span>
+                    <button type="button" id="btn-change-student" class="btn btn-secondary btn-sm">更改</button>
+                </div>
+
+                <!-- 僅非學生模式（老師主頁）顯示「下載網頁」與「教師控制台」按鈕 -->
+                <button type="button" id="btn-download-html" class="btn btn-ghost-light btn-sm teacher-only-ui">
+                    <span>下載網頁 (index.html)</span>
+                </button>
+
+                <button type="button" id="btn-open-teacher" class="btn btn-dark btn-sm teacher-only-ui">
+                    <span>教師控制台</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 老師切換檢視學生作答頁面時的專用示範提示橫幅 -->
+    <div id="teacher-demo-banner" class="teacher-demo-bar hidden no-print">
+        <div class="teacher-demo-inner">
+            <div>目前處於「老師預覽／示範學生作答頁面」模式（課室房號：<span id="demo-room-label">KT2026</span>）</div>
+            <button type="button" id="btn-return-teacher" class="btn btn-amber btn-sm">返回教師控制台</button>
+        </div>
+    </div>
+
+    <!-- 全域提示訊息區 -->
+    <div id="toast-container" class="toast-container no-print"></div>
+
+    <!-- 主內容區 -->
+    <main class="main-container">
+
+        <!-- 畫面一：學生登入 / 掃碼加入畫面 -->
+        <section id="view-login" class="card login-card">
+            <div class="login-header">
+                <div class="login-icon">筆</div>
+                <h2 style="margin:0; font-size:24px; font-weight:900;">歡迎來到《遊觀塘》寫作課堂</h2>
+                <p class="helper-text" style="font-size:14px; margin-top:6px;">請輸入班別、學號與姓名，挑選一個觀塘景點完成五段構思</p>
+            </div>
+
+            <form id="student-login-form">
+                <div class="form-group">
+                    <label class="form-label" for="input-room-code">課室房間代碼</label>
+                    <input type="text" id="input-room-code" class="form-input" required="" placeholder="例如：KT2026">
+                    <div class="helper-text">掃描老師 QR Code 會自動帶入此房號並鎖定學生作答介面。</div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="input-class">班別</label>
+                        <input type="text" id="input-class" class="form-input" required="" maxlength="10" placeholder="例如：4A / 6E">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="input-seat">學號</label>
+                        <input type="number" id="input-seat" class="form-input" required="" min="1" max="60" placeholder="01–35">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="input-name">學生姓名</label>
+                    <input type="text" id="input-name" class="form-input" required="" maxlength="20" placeholder="請輸入姓名（例如：陳大文）">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; font-size:17px; margin-top:6px;">
+                    <span>進入寫作工作紙 →</span>
+                </button>
+            </form>
+
+            <div class="teacher-only-ui" style="margin-top:20px; padding-top:16px; border-top:1px solid #E5E7EB; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:#6B7280;">
+                <span>末段感想獨佔隱藏保護已啟用</span>
+                <button type="button" id="btn-login-show-qr" class="btn btn-secondary btn-sm">顯示學生掃碼 QR Code</button>
+            </div>
+        </section>
+
+        <!-- 畫面二：學生寫作構思主介面 -->
+        <section id="view-student" class="hidden">
+
+            <!-- 審題與說明 -->
+            <div class="card">
+                <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px;">
+                    <div style="max-width:740px;">
+                        <span style="display:inline-block; background:#FEF3C7; color:#92400E; font-size:12px; font-weight:900; padding:4px 12px; border-radius:999px;">
+                            構思：寫作篇章：《遊觀塘》（不少於 200 字）
+                        </span>
+                        <h2 style="margin:10px 0 6px; font-size:22px; font-weight:900;">
+                            (一) 審題：這是一篇 <span style="background:#D1FAE5; color:#065F46; border:2px solid #34D399; padding:2px 14px; border-radius:12px;">遊記</span>
+                        </h2>
+                        <p style="margin:0; font-size:14px; color:#4B5563;">
+                            運用<strong>「步移法」</strong>按遊覽次序排列景物，並記下難忘的風景、人物或經歷與感受。
+                        </p>
+                    </div>
+
+                    <div id="unlock-banner" style="background:#FFFBEB; border:1px solid #FCD34D; border-radius:16px; padding:12px 16px; max-width:390px; font-size:13px;">
+                        <div id="lock-mode-title" style="font-weight:900; color:#92400E; margin-bottom:4px;">末段感想防撞題模式：開啟中</div>
+                        <div id="lock-mode-desc" style="color:#78350F;">第一至四段可自由挑選同地點子景點短句；末段感想只要有人選了即隱藏，直至老師解鎖。</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 步驟 1：選擇 1 個觀塘景點 -->
+            <div class="card">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+                    <h3 style="margin:0; font-size:19px; font-weight:900;">1. 請從以下 7 個觀塘景點中選 1 個：</h3>
+                    <span id="selected-spot-badge" style="background:#ECFDF5; color:#065F46; font-size:12px; font-weight:800; padding:4px 12px; border-radius:999px;">
+                        尚未選擇景點
+                    </span>
+                </div>
+                <div id="spots-grid" class="spots-grid"></div>
+            </div>
+
+            <!-- 步驟 2：五段式整理材料工作區 -->
+            <div id="material-workspace" class="hidden">
+                <div class="card">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #E5E7EB;">
+                        <div>
+                            <h3 style="margin:0; font-size:19px; font-weight:900;">2. (二) 整理材料：完成五段構思</h3>
+                            <div class="helper-text" style="font-size:13px;">
+                                二、三、四段從同地點 300 個十多字子景點短句中隨機抽取（自動避開重複）；末段備有 300 項約 20–30 字精煉感想。
+                            </div>
+                        </div>
+                        <div style="background:#ECFDF5; border:1px solid #A7F3D0; padding:8px 14px; border-radius:14px; font-weight:900; color:#065F46;">
+                            完成進度：<span id="progress-count">0 / 5 段</span>
+                        </div>
+                    </div>
+
+                    <!-- 五段切換分頁 -->
+                    <div class="sections-tabs" id="sections-tabs-bar">
+                        <button type="button" class="sec-tab active" id="tab-btn-0" data-sec="0">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;">
+                                <span>1. 首段</span>
+                                <span id="tab-status-0">○</span>
+                            </div>
+                            <div style="font-weight:800; font-size:14px; margin-top:4px;">時間、地點、人物</div>
+                            <div style="font-size:11px; opacity:0.8;">300 項簡潔要點</div>
+                        </button>
+
+                        <button type="button" class="sec-tab" id="tab-btn-1" data-sec="1">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;">
+                                <span>2. 第二段</span>
+                                <span id="tab-status-1">○</span>
+                            </div>
+                            <div style="font-weight:800; font-size:14px; margin-top:4px;">景點一（十多字）</div>
+                            <div style="font-size:11px; opacity:0.8;">同地點 300 池隨機</div>
+                        </button>
+
+                        <button type="button" class="sec-tab" id="tab-btn-2" data-sec="2">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;">
+                                <span>3. 第三段</span>
+                                <span id="tab-status-2">○</span>
+                            </div>
+                            <div style="font-weight:800; font-size:14px; margin-top:4px;">景點二（十多字）</div>
+                            <div style="font-size:11px; opacity:0.8;">同地點 300 池隨機</div>
+                        </button>
+
+                        <button type="button" class="sec-tab" id="tab-btn-3" data-sec="3">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;">
+                                <span>4. 第四段</span>
+                                <span id="tab-status-3">○</span>
+                            </div>
+                            <div style="font-weight:800; font-size:14px; margin-top:4px;">景點三（十多字）</div>
+                            <div style="font-size:11px; opacity:0.8;">同地點 300 池隨機</div>
+                        </button>
+
+                        <button type="button" class="sec-tab" id="tab-btn-4" data-sec="4">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900;">
+                                <span>5. 末段（第五段）</span>
+                                <span id="tab-status-4">○</span>
+                            </div>
+                            <div style="font-weight:800; font-size:14px; margin-top:4px;">精煉感想（約20-30字）</div>
+                            <div style="font-size:11px; opacity:0.8;">300 項獨佔隱藏</div>
+                        </button>
+                    </div>
+
+                    <!-- 搜尋與隨機控制列 -->
+                    <div class="toolbar-box">
+                        <div class="toolbar-top">
+                            <div>
+                                <h4 id="current-section-title" style="margin:0; font-size:17px; font-weight:900; color:#064E3B;"></h4>
+                                <div id="current-section-hint" class="helper-text" style="font-size:13px;"></div>
+                            </div>
+
+                            <div class="toolbar-controls">
+                                <input type="text" id="option-search-input" class="form-input" style="width:190px; padding:8px 12px; font-size:13px;" placeholder="搜尋關鍵字或編號...">
+                                <button type="button" id="btn-shuffle-batch" class="btn btn-primary btn-sm">隨機換一批（8 項）</button>
+                                <button type="button" id="btn-browse-all" class="btn btn-secondary btn-sm">瀏覽全部列表</button>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding-top:10px; border-top:1px dashed #FCD34D; font-size:12px; color:#4B5563;">
+                            <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                                <span>目前池中可選：<strong id="available-count" style="color:#059669;">300</strong> 項</span>
+                                <span id="hidden-count-wrapper" class="hidden" style="color:#DC2626; font-weight:800;">
+                                    已有 <strong id="hidden-count">0</strong> 項感想已被其他同學選取並隱藏
+                                </span>
+                                <span id="view-mode-badge" style="background:#FDE68A; color:#78350F; padding:2px 8px; border-radius:6px; font-weight:800;">
+                                    顯示模式：隨機精選 8 項
+                                </span>
+                            </div>
+                            <div id="pagination-info-box" class="hidden">
+                                第 <strong id="page-current">1</strong> / <strong id="page-total">25</strong> 頁
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 當前段落已選提示 -->
+                    <div id="current-selected-box" class="selected-banner hidden">
+                        <div style="flex:1; min-width:220px;">
+                            <div style="font-size:12px; font-weight:900; color:#065F46;">
+                                已選取本段內容（編號 #<span id="current-selected-id"></span>）：
+                            </div>
+                            <div id="current-selected-text" style="font-size:15px; font-weight:800; color:#111827; margin-top:4px;"></div>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" id="btn-next-section" class="btn btn-primary btn-sm">前往下一段 →</button>
+                            <button type="button" id="btn-clear-section" class="btn btn-danger btn-sm">取消重選</button>
+                        </div>
+                    </div>
+
+                    <!-- 選項卡片網格 -->
+                    <div id="options-grid" class="options-grid"></div>
+
+                    <!-- 分頁列 -->
+                    <div id="pagination-controls" class="hidden" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:18px; padding-top:14px; border-top:1px solid #E5E7EB;">
+                        <button type="button" id="btn-prev-page" class="btn btn-secondary btn-sm">← 上一頁</button>
+                        <div id="pagination-numbers" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                        <button type="button" id="btn-next-page" class="btn btn-secondary btn-sm">下一頁 →</button>
+                    </div>
+                </div>
+
+                <!-- 步驟 3：工作紙預覽、上傳與 A4 列印區 -->
+                <div id="print-worksheet-area" class="card" style="border-color:#10B981;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; border-bottom:2px solid #E5E7EB;">
+                        <div>
+                            <h3 style="margin:0; font-size:21px; font-weight:900;">構思：寫作篇章：《遊觀塘》（不少於 200 字）</h3>
+                            <div style="display:flex; flex-wrap:wrap; gap:16px; margin-top:8px; font-size:14px; font-weight:800; color:#374151;">
+                                <span>班別：<span id="ws-class" style="color:#059669; text-decoration:underline;"></span></span>
+                                <span>學號：<span id="ws-seat" style="color:#059669; text-decoration:underline;"></span></span>
+                                <span>姓名：<span id="ws-name" style="color:#059669; text-decoration:underline;"></span></span>
+                                <span>景點：<span id="ws-spot" style="color:#B45309; text-decoration:underline;"></span></span>
+                            </div>
+                        </div>
+
+                        <div class="no-print" style="text-align:right;">
+                            <div style="background:#ECFDF5; border:1px solid #A7F3D0; padding:8px 14px; border-radius:14px; font-weight:900; color:#065F46;">
+                                大綱字數：<span id="total-word-count" style="font-size:20px;">0</span> 字
+                            </div>
+                            <div id="word-count-status" style="font-size:12px; font-weight:800; color:#D97706; margin-top:4px;">請選齊五段內容</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:12px; padding:10px 14px; font-weight:800;">
+                            (一) 審題：這是一篇 <span style="color:#059669; text-decoration:underline; padding:0 6px;">遊記</span>。
+                        </div>
+
+                        <div style="font-weight:800; margin-top:14px;">(二) 整理材料大綱：</div>
+
+                        <div class="ws-box" data-jump-sec="0" style="margin-top:8px;">
+                            <div style="font-size:12px; font-weight:900; color:#059669;">1. 首段（時間、地點、同遊人物）</div>
+                            <div id="ws-sec-0" style="margin-top:4px; font-size:14px; font-weight:700;">（尚未選取）</div>
+                        </div>
+
+                        <div class="ws-outline-grid">
+                            <div class="ws-box" data-jump-sec="1">
+                                <div style="font-size:12px; font-weight:900; color:#059669;">2. 第二段（景點一）</div>
+                                <div id="ws-sec-1" style="margin-top:4px; font-size:14px; font-weight:700;">（尚未選取）</div>
+                            </div>
+                            <div class="ws-box" data-jump-sec="2">
+                                <div style="font-size:12px; font-weight:900; color:#059669;">3. 第三段（景點二）</div>
+                                <div id="ws-sec-2" style="margin-top:4px; font-size:14px; font-weight:700;">（尚未選取）</div>
+                            </div>
+                            <div class="ws-box" data-jump-sec="3">
+                                <div style="font-size:12px; font-weight:900; color:#059669;">4. 第四段（景點三）</div>
+                                <div id="ws-sec-3" style="margin-top:4px; font-size:14px; font-weight:700;">（尚未選取）</div>
+                            </div>
+                        </div>
+
+                        <div class="ws-box" data-jump-sec="4" style="margin-top:12px; border-style:dashed; border-width:2px;">
+                            <div style="font-size:12px; font-weight:900; color:#059669;">5. 末段／第五段（精煉感想約 20–30 字）</div>
+                            <div id="ws-sec-4" style="margin-top:4px; font-size:14px; font-weight:700;">（尚未選取）</div>
+                        </div>
+
+                        <div style="margin-top:20px; padding-top:16px; border-top:2px solid #FDE68A;">
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                                <h4 style="margin:0; font-size:17px; font-weight:900;">《遊觀塘》全文大綱與感想預覽（每段開首空兩格全形空格）</h4>
+                                <button type="button" id="btn-copy-essay" class="btn btn-amber btn-sm no-print">複製全部內容</button>
+                            </div>
+                            <div id="full-essay-preview" class="essay-preview-box"><p style="color:#9CA3AF; font-size:14px; margin:0;">請先挑選五段內容，系統將自動為你排版預覽...</p></div>
+                        </div>
+                    </div>
+
+                    <div id="submit-receipt-banner" class="hidden no-print" style="margin-top:16px; background:#ECFDF5; border:2px solid #10B981; border-radius:16px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                        <div>
+                            <div style="font-weight:900; color:#065F46;">答案已成功上傳至老師端！</div>
+                            <div id="submit-receipt-time" style="font-size:12px; color:#047857;"></div>
+                        </div>
+                        <span style="background:#059669; color:#FFFFFF; font-size:12px; font-weight:900; padding:4px 12px; border-radius:999px;">已交卷</span>
+                    </div>
+
+                    <div class="no-print" style="margin-top:20px; padding-top:16px; border-top:1px solid #E5E7EB; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px;">
+                        <button type="button" id="btn-print-worksheet" class="btn btn-secondary">列印工作紙 (A4)</button>
+                        <button type="button" id="btn-submit-work" class="btn btn-primary">上傳答案給老師</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 畫面三：教師控制台（僅老師已通過密碼驗證才顯示，學生無法看到或進入） -->
+        <section id="view-teacher" class="hidden teacher-only-ui">
+            <div class="teacher-hero">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; padding-bottom:16px; border-bottom:1px solid #334155;">
+                    <div>
+                        <span style="display:inline-block; background:rgba(16,185,129,0.2); color:#6EE7B7; font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px;">
+                            教師專用控制台（學生端已完全隱藏）
+                        </span>
+                        <h2 style="margin:8px 0 4px; font-size:24px; font-weight:900;">《遊觀塘》課堂管理與全班答案查看</h2>
+                        <div style="font-size:13px; color:#94A3B8;">
+                            目前課室房間代碼：<strong id="teacher-room-code" style="color:#FBBF24; font-size:16px;">KT2026</strong>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" id="btn-teacher-qr" class="btn btn-amber btn-sm">顯示學生掃碼 QR Code</button>
+                        <button type="button" id="btn-teacher-demo" class="btn btn-ghost-light btn-sm">切換檢視學生作答頁面（示範模式）</button>
+                        <button type="button" id="btn-teacher-unlock" class="btn btn-primary btn-sm">
+                            <span id="btn-teacher-unlock-text">解鎖所有隱藏感想</span>
+                        </button>
+                        <button type="button" id="btn-teacher-download" class="btn btn-ghost-light btn-sm">下載網頁 (index.html)</button>
+                        <button type="button" id="btn-teacher-csv" class="btn btn-ghost-light btn-sm">匯出 CSV</button>
+                        <button type="button" id="btn-teacher-reset" class="btn btn-danger btn-sm">重設這活動</button>
+                        <button type="button" id="btn-teacher-logout" class="btn btn-secondary btn-sm">登出教師控制台</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div style="font-size:12px; color:#94A3B8; font-weight:700;">已隱藏末段感想數</div>
+                        <div id="stat-locked-count" style="font-size:28px; font-weight:900; color:#FBBF24; margin-top:4px;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div style="font-size:12px; color:#94A3B8; font-weight:700;">已上傳答案學生數</div>
+                        <div id="stat-submitted-count" style="font-size:28px; font-weight:900; color:#34D399; margin-top:4px;">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div style="font-size:12px; color:#94A3B8; font-weight:700;">末段感想鎖定狀態</div>
+                        <div id="stat-unlock-status" style="font-size:17px; font-weight:900; color:#F87171; margin-top:8px;">已選感想隱藏中</div>
+                    </div>
+                    <div class="stat-card">
+                        <div style="font-size:12px; color:#94A3B8; font-weight:700;">最多學生選取景點</div>
+                        <div id="stat-popular-spot" style="font-size:16px; font-weight:900; color:#38BDF8; margin-top:8px;">尚無資料</div>
+                    </div>
+                </div>
+
+                <!-- 更改教師密碼設定區 -->
+                <div class="pwd-box">
+                    <div>
+                        <div style="font-size:15px; font-weight:900; color:#FDE68A;">
+                            更改教師控制台密碼
+                            <span id="teacher-pwd-status-badge" style="margin-left:8px; font-size:11px; background:#334155; color:#E2E8F0; padding:2px 8px; border-radius:999px;">
+                                目前使用預設密碼 (1234)
+                            </span>
+                        </div>
+                        <div style="font-size:12px; color:#94A3B8; margin-top:2px;">
+                            儲存新密碼後立即生效，舊密碼隨即失效；重設活動時會保留新密碼。
+                        </div>
+                    </div>
+
+                    <form id="form-change-teacher-pwd" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                        <input type="password" id="new-teacher-pwd" class="form-input" style="width:155px; padding:8px 10px; font-size:13px;" minlength="4" maxlength="20" placeholder="新密碼（至少4位）" autocomplete="new-password">
+                        <input type="password" id="confirm-teacher-pwd" class="form-input" style="width:155px; padding:8px 10px; font-size:13px;" minlength="4" maxlength="20" placeholder="確認新密碼" autocomplete="new-password">
+                        <button type="submit" class="btn btn-amber btn-sm">儲存新密碼</button>
+                        <button type="button" id="btn-reset-default-pwd" class="btn btn-secondary btn-sm">重設為預設 (1234)</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 全班學生答案列表 -->
+            <div class="card">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+                    <h3 style="margin:0; font-size:20px; font-weight:900;">全班學生已上傳的答案</h3>
+                    <input type="text" id="teacher-filter-input" class="form-input" style="width:240px; padding:8px 12px; font-size:14px;" placeholder="搜尋班別、姓名或景點...">
+                </div>
+                <div id="teacher-submissions-list" class="submissions-grid"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 彈窗一：學生掃碼加入 QR Code（純原生離線標準 ISO/IEC 18004 QR 矩陣繪製） -->
+    <div id="modal-qr" class="modal-backdrop hidden teacher-only-ui">
+        <div class="modal-panel" style="text-align:center;">
+            <button type="button" class="modal-close" data-close-modal="modal-qr">×</button>
+            <span style="display:inline-block; background:#ECFDF5; color:#065F46; font-size:12px; font-weight:900; padding:3px 10px; border-radius:999px;">
+                學生專用掃碼加入（自動鎖定學生介面）
+            </span>
+            <h3 style="margin:10px 0 4px; font-size:22px; font-weight:900;">《遊觀塘》寫作課室</h3>
+            <p class="helper-text" style="font-size:13px;">請學生使用平板／手機相機掃描 QR Code 進入純學生作答頁面</p>
+
+            <div style="margin:18px auto; display:flex; justify-content:center;">
+                <canvas id="qr-canvas" width="240" height="240" style="border:4px solid #10B981; border-radius:16px; background:#FFFFFF;"></canvas>
+            </div>
+
+            <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:14px; padding:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="font-size:14px;">
+                    房號：<strong id="qr-room-display" style="font-size:18px; color:#059669;">KT2026</strong>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button type="button" id="btn-copy-room-url" class="btn btn-primary btn-sm">複製學生連結</button>
+                    <button type="button" id="btn-new-room-code" class="btn btn-secondary btn-sm">換新房號</button>
+                </div>
+            </div>
+            <div id="qr-url-text" style="font-size:11px; color:#6B7280; margin-top:8px; word-break:break-all;"></div>
+        </div>
+    </div>
+
+    <!-- 彈窗二：教師密碼驗證 -->
+    <div id="modal-teacher-auth" class="modal-backdrop hidden teacher-only-ui">
+        <div class="modal-panel">
+            <button type="button" class="modal-close" data-close-modal="modal-teacher-auth">×</button>
+            <h3 style="margin:0 0 6px; font-size:20px; font-weight:900;">進入教師控制台</h3>
+            <div id="teacher-auth-hint" class="helper-text" style="font-size:13px;">請輸入教師密碼（預設：1234）</div>
+
+            <form id="form-teacher-auth" style="margin-top:16px;">
+                <input type="password" id="teacher-password-input" class="form-input" style="text-align:center; font-size:20px; letter-spacing:4px;" required="" placeholder="輸入密碼" autocomplete="current-password">
+                <div style="display:flex; gap:10px; margin-top:16px;">
+                    <button type="button" class="btn btn-secondary" style="flex:1;" data-close-modal="modal-teacher-auth">取消</button>
+                    <button type="submit" class="btn btn-dark" style="flex:1;">確認進入</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 彈窗三：重設活動確認 -->
+    <div id="modal-reset-confirm" class="modal-backdrop hidden teacher-only-ui">
+        <div class="modal-panel">
+            <button type="button" class="modal-close" data-close-modal="modal-reset-confirm">×</button>
+            <h3 style="margin:0 0 8px; font-size:20px; font-weight:900; color:#DC2626;">確定要重設這活動嗎？</h3>
+            <p style="margin:0; font-size:14px; color:#4B5563;">
+                這將清除房間 <strong id="reset-room-label">KT2026</strong> 內所有已隱藏的末段感想與已上傳的學生答案（老師已設定的新密碼會保留）。
+            </p>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="button" class="btn btn-secondary" style="flex:1;" data-close-modal="modal-reset-confirm">取消</button>
+                <button type="button" id="btn-confirm-reset" class="btn btn-danger" style="flex:1;">確定重設</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗四：查看單一學生完整答案 -->
+    <div id="modal-view-submission" class="modal-backdrop hidden teacher-only-ui">
+        <div class="modal-panel wide">
+            <button type="button" class="modal-close" data-close-modal="modal-view-submission">×</button>
+            <span id="sub-modal-spot" style="display:inline-block; background:#ECFDF5; color:#065F46; font-size:12px; font-weight:900; padding:3px 10px; border-radius:999px;"></span>
+            <h3 id="sub-modal-student" style="margin:8px 0 4px; font-size:22px; font-weight:900;"></h3>
+            <div id="sub-modal-meta" class="helper-text" style="font-size:12px;"></div>
+
+            <div class="essay-preview-box" style="margin-top:14px;">
+                <div style="font-size:13px; font-weight:900; color:#064E3B; margin-bottom:8px;">完整構思大綱與精煉感想：</div>
+                <div id="sub-modal-essay"></div>
+            </div>
+
+            <div id="sub-modal-ids" style="margin-top:12px; background:#F9FAFB; padding:12px; border-radius:12px; font-size:12px; color:#374151; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;"></div>
+
+            <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+                <button type="button" class="btn btn-dark btn-sm" data-close-modal="modal-view-submission">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ====================================================================
+           0. 安全儲存層（SafeStorage）：自動防止沙盒 iframe / 無痕模式拋出 SecurityError
+           ==================================================================== */
+        const SafeStorage = (() => {
+            const mem = new Map();
+            let lsAvailable = false;
+            try {
+                const testKey = '__kt_storage_test__';
+                window.localStorage.setItem(testKey, '1');
+                window.localStorage.removeItem(testKey);
+                lsAvailable = true;
+            } catch (e) {
+                lsAvailable = false;
+            }
+
+            return {
+                getItem(key) {
+                    if (lsAvailable) {
+                        try {
+                            const v = window.localStorage.getItem(key);
+                            if (v !== null) return v;
+                        } catch (e) {}
+                    }
+                    return mem.has(key) ? mem.get(key) : null;
+                },
+                setItem(key, val) {
+                    const str = String(val);
+                    mem.set(key, str);
+                    if (lsAvailable) {
+                        try { window.localStorage.setItem(key, str); } catch (e) {}
+                    }
+                },
+                removeItem(key) {
+                    mem.delete(key);
+                    if (lsAvailable) {
+                        try { window.localStorage.removeItem(key); } catch (e) {}
+                    }
+                }
+            };
+        })();
+
+        /* ====================================================================
+           1. 觀塘 7 大景點語料庫引擎（零外部依賴、確定性生成）
+           - 首段：300 項不重覆「時間 ｜ 地點 ｜ 同遊人物」要點
+           - 第二、三、四段共用子景點池：每景點 300 項約 10–16 字短句
+           - 末段（第五段）：每景點 300 項約 20–30 字精煉專屬感想
+           ==================================================================== */
+        const SPOTS_DATA = [
+            {
+                id: 'apm',
+                name: 'APM（創紀之城五期商場）',
+                shortTag: 'APM',
+                color: '#7C3AED',
+                desc: '中庭展覽、水晶吊燈、高層書店、美食廣場與空中花園',
+                placeAliases: ['觀塘APM商場', '創紀之城五期APM', '觀塘道APM', 'APM商場', '地標APM商場', '港鐵旁APM'],
+                shortItems: [
+                    '在中庭參觀主題展覽，欣賞創意裝置',
+                    '在節日燈飾裝置前拍照，氣氛熱鬧',
+                    '看中庭舞台文藝表演，拍掌喝采',
+                    '在文創市集攤位瀏覽手作明信片',
+                    '仰望懸掛半空水晶吊燈，璀璨奪目',
+                    '乘特快扶手電梯，俯瞰熱鬧中庭',
+                    '站玻璃幕牆旁，遠眺觀塘道車流',
+                    '走過連接港鐵站天橋，感受繁華',
+                    '看陽光灑落玻璃頂棚，光影斑駁',
+                    '在電子導覽屏查樓層，方便快捷',
+                    '走進高層大型書店，翻閱故事書',
+                    '坐木質閱讀角，靜心細讀科普書',
+                    '在文具區挑選畫筆與寫作簿',
+                    '賞書店童話櫥窗，感受書香氣息',
+                    '與夥伴交流好書，享受閱讀時光',
+                    '在美食廣場吃香脆雞蛋仔與菠蘿包',
+                    '聞烘焙店出爐蛋撻香，令人垂涎',
+                    '靠窗邊吃美食，邊欣賞窗外街景',
+                    '在甜品店櫥窗前賞精緻水果蛋糕',
+                    '與夥伴分享地道小吃，歡聲笑語',
+                    '上頂層空中花園，在草地散步吹風',
+                    '在花園長椅休息，觀賞盛開鮮花',
+                    '站頂層欄杆旁，遠眺獅子山晚霞',
+                    '賞空中花園噴水池，水波閃爍',
+                    '夜幕降臨俯瞰觀塘夜景，萬家燈火',
+                    '在玩具專區賞精緻火車與機械人',
+                    '在運動走廊看新款球鞋與背包',
+                    '在生活雜貨館選購環保小擺設',
+                    '在數碼體驗區試玩新款平板相機',
+                    '在可愛吉祥物打卡牆合照留念'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽觀塘APM商場，',
+                        '走出繁華的觀塘APM時，',
+                        '回想起今天在APM的見聞，',
+                        '這趟精彩的APM商場之旅，',
+                        '站在APM頂層空中花園，',
+                        '走遍APM中庭與空中花園，',
+                        '這次與夥伴同遊APM商場，',
+                        '離開燈火璀璨的APM商場，',
+                        '在APM度過愉快半天後，',
+                        '細味今天在APM的所見所聞，'
+                    ],
+                    cores: [
+                        '中庭展覽充滿創意，讓我感受現代都市活力。',
+                        '空中花園綠意盎然，鬧市高處吹風真寫意。',
+                        '高層書店書香滿溢，享受寧靜閱讀樂趣。',
+                        '玻璃幕牆外車水馬龍，見證觀塘繁華蛻變。',
+                        '水晶吊燈璀璨奪目，現代建築令我大開眼界。',
+                        '在美食廣場品嘗小吃，視覺味覺十分滿足。',
+                        '文創市集手作精緻，佩服本地設計師才華。',
+                        '頂層花園晚霞迷人，城市與自然十分和諧。',
+                        '與夥伴逛書店談天，這份快樂難以忘懷。',
+                        '夜幕下觀塘萬家燈火，璀璨夜景令人陶醉。',
+                        '商場寬敞明亮又環保，展現現代都市魅力。',
+                        '從中庭逛到空中花園，每層都帶給我驚喜。',
+                        '天橋上人流穿梭不息，體會社區蓬勃生機。',
+                        '在閱讀角細讀故事書，鬧市也有靜謐天地。',
+                        '遠眺獅子山黃昏美景，心胸頓時開闊舒暢。'
+                    ]
+                }
+            },
+            {
+                id: 'playground',
+                name: '翠屏道觀塘遊樂場',
+                shortTag: '遊樂',
+                color: '#16A34A',
+                desc: '滾軸溜冰場、長滑梯、足球場、百年榕樹林蔭與涼亭',
+                placeAliases: ['翠屏道觀塘遊樂場', '觀塘遊樂場', '翠屏道遊樂場', '綠樹成蔭遊樂場', '翠屏邨旁遊樂場', '觀塘區遊樂場'],
+                shortItems: [
+                    '在兒童區排隊玩波浪長滑梯，笑聲不斷',
+                    '在軟膠地墊盪鞦韆攀繩網，鍛鍊身手',
+                    '玩組合遊樂設施旋轉盤，感受童真',
+                    '看孩子從滑梯滑下露笑容，倍感溫馨',
+                    '在滾軸溜冰場看花式滑行，技巧高超',
+                    '看初學小朋友戴護膝練滑步，勇敢堅持',
+                    '在溜冰場石階旁看溜冰表演，拍掌打氣',
+                    '夕陽照在溜冰場上，勾勒運動員身影',
+                    '在硬地足球場看友誼賽，氣氛熱烈',
+                    '看籃球健兒躍起單手投籃，全場歡呼',
+                    '在乒乓球區看球手揮拍對打，小球飛舞',
+                    '感受球場上球員揮汗團結合作精神',
+                    '漫步百年細葉榕林蔭大道，吹清涼微風',
+                    '看長者在樹蔭下整齊打太極，動作柔和',
+                    '沿紅磚緩跑徑慢跑，呼吸青草氣息',
+                    '觀粗壯榕樹氣根垂掛，見證悠久歷史',
+                    '在長者健體區試玩漫步機，設施齊全',
+                    '在花圃旁賞盛開紅花黃花與蝴蝶',
+                    '走進六角涼亭乘涼，聆聽樹林鳥鳴',
+                    '在棋藝角看老伯伯專注下象棋，寫意',
+                    '赤腳漫步石春路，體驗足底按摩樂趣',
+                    '賞花架長廊紫紅色勒杜鵑，美不勝收',
+                    '觀白頭翁與麻雀在草地啄食，有生機',
+                    '賞入口彩色社區壁畫，感受觀塘活力',
+                    '在前庭廣場與夥伴跳繩踢毽，充滿朝氣',
+                    '坐林蔭長椅與夥伴分享點心與見聞',
+                    '看園丁修剪灌木並澆水，折射小彩虹',
+                    '黃昏時賞歸巢雀鳥在樹梢鳴叫跳躍',
+                    '遠望翠屏邨樓宇與山坡，社區和諧',
+                    '在夕陽餘暉中結束遊樂，身心舒暢'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽翠屏道觀塘遊樂場，',
+                        '離開綠樹成蔭的遊樂場時，',
+                        '回想起今天在觀塘遊樂場，',
+                        '這趟愉快的觀塘遊樂場之旅，',
+                        '漫步在百年榕樹林蔭大道，',
+                        '走遍滑梯區與滾軸溜冰場，',
+                        '這次與夥伴同遊觀塘遊樂場，',
+                        '在夕陽餘暉中離開遊樂場，',
+                        '在遊樂場運動與觀察半天後，',
+                        '細味今天在觀塘遊樂場的見聞，'
+                    ],
+                    cores: [
+                        '老少咸宜歡樂氣氛，體會社區共融溫暖。',
+                        '百年榕樹茂密清涼，為市區保留珍貴綠洲。',
+                        '溜冰學員不怕跌倒，明白學習要堅持不懈。',
+                        '足球場球員團結拚搏，展現觀塘社區活力。',
+                        '長者在樹蔭下打太極下棋，畫面和諧寫意。',
+                        '林蔭大道鳥語花香，暫時忘卻學習壓力。',
+                        '遊樂場設施齊全整潔，令我對社區感自豪。',
+                        '與夥伴在滑梯旁歡笑談天，純真快樂難忘。',
+                        '粗壯榕樹氣根垂掛，見證遊樂場悠久歷史。',
+                        '市民自覺愛護公園花木，展現良好公德心。',
+                        '紅磚緩跑徑清風陣陣，做運動令身心舒暢。',
+                        '花架勒杜鵑盛開燦爛，為社區增添生機。',
+                        '從滑梯走到六角涼亭，步移景換真迷人。',
+                        '入口彩色壁畫充滿朝氣，描繪觀塘好面貌。',
+                        '走進社區公園細心觀察，處處發現人情美。'
+                    ]
+                }
+            },
+            {
+                id: 'promenade',
+                name: '觀塘海濱公園',
+                shortTag: '海濱',
+                color: '#0284C7',
+                desc: '回收塔地標、音樂噴泉、木棧道、海濱草坪與維港日落',
+                placeAliases: ['觀塘海濱公園', '觀塘海濱長廊', '維港旁觀塘海濱', '觀塘海濱花園', '九龍東海濱', '海風觀塘海濱'],
+                shortItems: [
+                    '仰望廢紙回收塔改建地標，認識歷史',
+                    '閱歷史展示牌，了解貨物裝卸區變遷',
+                    '在巨型起重機裝置前拍照，感受工業印記',
+                    '在音樂噴泉旁看水柱隨旋律起舞，清涼',
+                    '賞陽光折射噴泉水霧形成七彩小彩虹',
+                    '晚上看音樂噴泉七彩燈光，絢麗迷人',
+                    '在觀塘海濱長廊散步，賞維港日落景',
+                    '漫步海濱木棧道吹海風，遠眺對岸維港高樓',
+                    '靠觀海欄杆看渡輪貨船劃出潔白浪花',
+                    '聽海浪拍打防波石聲音，心曠神怡',
+                    '仰望海鷗在維港上空盤旋飛翔，生機勃勃',
+                    '沿棕櫚樹海濱步道緩跑，迎風奔跑',
+                    '躺流線型木躺椅上看雲聽海，無比寫意',
+                    '走進感官花園輕嗅迷迭香與薄荷清香',
+                    '在海濱大草坪鋪野餐墊，享受假日',
+                    '在草坪旁追逐七彩肥皂泡，純真歡樂',
+                    '在白色藝術涼亭下乘涼，賞海岸花圃',
+                    '看寫生愛好者坐草坪木椅描繪維港景',
+                    '登觀景台遠眺啟德郵輪碼頭，宏偉壯觀',
+                    '透過望遠鏡觀察維港船隻與港島群山',
+                    '看豪華郵輪緩緩駛進維港，氣勢磅礴',
+                    '站觀景台感受海天一色，心胸舒暢',
+                    '在日落觀景台賞火紅太陽沉入海平線',
+                    '看晚霞餘暉把維港染成溫暖金黃色',
+                    '夜幕降臨賞維港兩岸璀璨燈飾夜景',
+                    '漫步海濱地燈長廊，如踏點點繁星',
+                    '看海面渡輪燈火隨波搖曳，詩情畫意',
+                    '與夥伴靠海旁欄杆聊天，分享見聞',
+                    '觀太陽能燈與環保回收設施巧思設計',
+                    '在璀璨維港夜景陪伴下踏上歸途'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽觀塘海濱公園，',
+                        '在璀璨夜景中離開海濱時，',
+                        '回想起今天在觀塘海濱長廊，',
+                        '這趟寫意的觀塘海濱之旅，',
+                        '站在觀景台上遠眺維港時，',
+                        '漫步在環保木板步道吹海風，',
+                        '這次與夥伴同遊觀塘海濱，',
+                        '看著火紅夕陽沉入海平線，',
+                        '在海濱長廊賞景與散步後，',
+                        '細味今天在觀塘海濱的見聞，'
+                    ],
+                    cores: [
+                        '維港景色迷人，感受城市與大海交融魅力。',
+                        '昔日裝卸區蛻變綠意海濱，讚歎社區發展。',
+                        '廢紙回收塔地標別具意義，珍視社區歷史。',
+                        '互動音樂噴泉水舞七彩，帶來清涼快樂。',
+                        '海天一色開闊視野，學會寬廣心胸看世界。',
+                        '海面渡輪穿梭海鷗飛翔，展現維港活力。',
+                        '環保木棧道與感官花園清新，體現綠色巧思。',
+                        '市民在草坪快樂野餐，洋溢和諧幸福氣氛。',
+                        '晚霞把維港染成金黃色，美景令人屏息。',
+                        '夜幕下兩岸燈火璀璨，這幅夜景永誌難忘。',
+                        '靠欄杆聽海浪吹海風，煩惱都煙消雲散。',
+                        '遠眺宏偉啟德郵輪碼頭，感受香港國際魅力。',
+                        '沿海岸步移景換，每步都有驚喜風景。',
+                        '與夥伴靠海旁分享見聞，純真友誼珍貴。',
+                        '走在地燈長廊如踏繁星，旅程浪漫充實。'
+                    ]
+                }
+            },
+            {
+                id: 'leiyuemun',
+                name: '鯉魚門',
+                shortTag: '漁村',
+                color: '#0D9488',
+                desc: '大牌坊、海鮮美食街、百年天后宮、紅白燈塔、舊石礦場與老餅家',
+                placeAliases: ['觀塘鯉魚門', '鯉魚門漁村', '鯉魚門海鮮村', '漁村鯉魚門', '古色古香鯉魚門', '海傍鯉魚門'],
+                shortItems: [
+                    '在村口宏偉紅色大牌坊下合照，展開旅程',
+                    '閱歡迎碑文，認識鯉魚門採石漁村歷史',
+                    '在海傍碼頭看色彩斑斕木製漁船搖曳',
+                    '觀漁民在岸邊整理漁網竹籮，民風純樸',
+                    '賞避風塘平靜海面倒映藍天與漁船',
+                    '在村口壁畫賞漁民出海與龍舟競渡圖',
+                    '走進熱鬧海鮮美食街，魚檔食肆林立',
+                    '趴玻璃魚缸前觀生猛龍蝦、大蟹與石斑',
+                    '近距離觀水缸海星與海膽，增長知識',
+                    '聞酒家廚房蒜蓉蒸海鮮香氣，令人垂涎',
+                    '與熱情魚檔老闆交談，認識海洋魚類',
+                    '走進老字號餅家，聞出爐杏仁餅焦香',
+                    '嘗酥脆香甜老婆餅與雞仔餅，讚不絕口',
+                    '在手信街選購蝦醬與紫菜地道海味',
+                    '看餅家歷史舊照片，了解漁村變遷',
+                    '參觀百年天后古廟，賞紅牆綠瓦陶塑',
+                    '在心願樹掛紅色許願牌祈福，氣氛莊嚴',
+                    '聽導賞講解漁民出海祈求風調雨順習俗',
+                    '站古廟前廣場遠眺對岸筲箕灣樓宇',
+                    '沿防波堤散步，觀看紅白相間小燈塔',
+                    '聽海浪拍打防波堤轟鳴，感受大海力量',
+                    '在鯉魚門海峽看遠洋貨輪與小舢舨駛過',
+                    '穿梭漁村蜿蜒石巷，看小貓在石階曬太陽',
+                    '觀依水而建傳統棚屋，敬佩漁民智慧',
+                    '探訪舊石礦場遺址，摸花崗岩採石鑿痕',
+                    '在石礦場邊賞金黃蘆葦隨秋風翻起波浪',
+                    '在鵝卵石岩灘觀小魚在石縫自由游動',
+                    '賞海邊天然心形石與頑強岩石野花',
+                    '在石礦場海角賞火紅夕陽染紅巨石',
+                    '看歸航漁船在晚霞中駛回避風塘如油畫'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽觀塘鯉魚門，',
+                        '在夕陽餘暉中離開鯉魚門時，',
+                        '回想起今天在鯉魚門漁村，',
+                        '這趟古色古香的鯉魚門之旅，',
+                        '撫摸舊石礦場的採石鑿痕，',
+                        '走遍海鮮街、天后宮與石礦場，',
+                        '這次與夥伴同遊鯉魚門漁村，',
+                        '看著歸航漁船駛回避風塘，',
+                        '在鯉魚門考察與品嘗美食後，',
+                        '細味今天在鯉魚門的所見所聞，'
+                    ],
+                    cores: [
+                        '純樸漁村風情與採石歷史，令我對香港自豪。',
+                        '昔日石匠與漁民勤勞刻苦精神，令人敬佩。',
+                        '紅白燈塔在海風中守護船隻，明白責任重要。',
+                        '老餅家杏仁餅焦香撲鼻，展現地道飲食文化。',
+                        '百年天后古廟工藝精湛，珍惜本土文化遺產。',
+                        '石礦場金黃蘆葦隨風起舞，景色美得如畫。',
+                        '清澈海灘小魚自由游動，提醒保護海洋生態。',
+                        '漁村老街坊熱情純樸笑容，感受濃厚人情味。',
+                        '依水而建傳統棚屋具特色，見證生活智慧。',
+                        '火紅夕陽把巨石染成橙紅，海角晚霞陶醉。',
+                        '海鮮街魚缸海產種類多，增長海洋知識。',
+                        '繁華都市中保留純樸漁村，歷史足跡珍貴。',
+                        '聽海浪拍打防波堤聲音，感受大海澎湃力量。',
+                        '與夥伴在石巷探索海邊賞景，旅程收穫滿滿。',
+                        '從紅色大牌坊走到石礦場，處處難忘回憶。'
+                    ]
+                }
+            },
+            {
+                id: 'megabox',
+                name: 'MEGABOX（企業廣場）',
+                shortTag: 'MEGA',
+                color: '#E11D48',
+                desc: '鮮紅巨型外牆、高挑玻璃中庭、北歐家居展廳、兒童天地與真雪溜冰場',
+                placeAliases: ['九龍灣MEGABOX', '企業廣場MEGABOX', 'MEGABOX商場', '紅色外牆MEGABOX', '觀塘區MEGABOX', '企業廣場五期'],
+                shortItems: [
+                    '仰望標誌性鮮紅巨型外牆，感受獨特設計',
+                    '走進高挑明亮玻璃中庭，賞自然陽光灑落',
+                    '乘縱橫交錯特快扶手電梯，穿梭各樓層',
+                    '在中庭參觀卡通主題展覽，排隊拍照留念',
+                    '看中庭巨型LED屏幕播放動畫短片',
+                    '走進北歐家居旗艦店，參觀溫馨兒童睡房',
+                    '在家居樣板間試坐柔軟沙發，感受溫暖',
+                    '仰望巨大倉庫貨架整齊堆放用品，壯觀',
+                    '賞環保木製家具與造型各異LED吊燈',
+                    '在家居餐廳吃香濃瑞典肉丸與果汁，美味',
+                    '走進兒童天地專區，賞精緻電動模型火車',
+                    '在益智桌遊體驗區與夥伴動腦筋闖關',
+                    '在文具專櫃賞色彩繽紛畫具與手工套裝',
+                    '在互動數碼屏幕前揮手玩遊戲，笑聲不斷',
+                    '與走廊巡遊可愛吉祥物人偶擊掌合照',
+                    '登十樓真雪溜冰場，看花式選手旋轉滑行',
+                    '看初學小朋友扶企鵝助滑器勇敢練滑步',
+                    '透過巨型落地玻璃，飽覽九龍灣維港海景',
+                    '感受冰場撲面清涼寒氣與晶瑩冰面光彩',
+                    '為冰場跌倒後微笑爬起學員拍掌鼓勵',
+                    '在高層海景美食廊靠窗用餐，遠眺啟德',
+                    '夕陽金光透過玻璃幕牆灑進美食廊，美極',
+                    '在電影院大堂看巨幅動畫海報，討論劇情',
+                    '聞戲院爆谷機散發香甜牛油香，心情愉快',
+                    '觀巨型天窗自然採光設計，認識綠色建築',
+                    '在寬闊休憩區軟墊長椅小憩，設施友善',
+                    '賞室內綠化植物牆，為現代建築添綠意',
+                    '在運動用品專區看專業單車與露營帳篷',
+                    '夜幕降臨透過高層玻璃俯瞰九龍灣夜景',
+                    '回望夜間亮起紅燈MEGABOX外牆，依依不捨'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽九龍灣MEGABOX，',
+                        '回望亮起紅燈的MEGABOX時，',
+                        '回想起今天在MEGABOX的見聞，',
+                        '這趟新奇的MEGABOX探索之旅，',
+                        '站在十樓真雪溜冰場玻璃旁，',
+                        '逛遍家居展廳與海景溜冰場，',
+                        '這次與夥伴同遊MEGABOX商場，',
+                        '看著夕陽灑在晶瑩的冰面上，',
+                        '在MEGABOX參觀與遊玩半天後，',
+                        '細味今天在MEGABOX的所見所聞，'
+                    ],
+                    cores: [
+                        '真雪溜冰場與維港海景相映，體驗新奇難忘。',
+                        '溜冰初學者跌倒勇敢爬起，學會堅持不懈。',
+                        '北歐家居展廳設計巧思十足，激發創造力。',
+                        '玻璃中庭引入自然陽光節能，展現綠色智慧。',
+                        '鮮紅巨型外牆充滿現代感，對建築更感興趣。',
+                        '花式選手在冰面優雅旋轉，舞姿讚歎不已。',
+                        '兒童天地與卡通展充滿童趣，親子同樂溫馨。',
+                        '在高層海景美食廊邊吃邊賞景，雙重滿足。',
+                        '商場寬敞家庭友善設施，展現細膩人文關懷。',
+                        '與夥伴在樣板間討論夢想房間，快樂珍貴。',
+                        '夕陽金光灑進冰場，畫面美得令人屏息。',
+                        '室內綠化植物牆生意盎然，增添自然氣息。',
+                        '按樓層步移景換遊覽，學會條理地觀察。',
+                        '高層俯瞰九龍灣夜景，璀璨燈火深深陶醉。',
+                        '集購物設計與運動於一身，帶給我無限驚喜。'
+                    ]
+                }
+            },
+            {
+                id: 'jordanvalley',
+                name: '佐敦谷公園',
+                shortTag: '佐敦',
+                color: '#65A30D',
+                desc: '無邊際中央大草坪、遙控模型賽車場、植物迷宮、溫室與四季花圃',
+                placeAliases: ['觀塘佐敦谷公園', '佐敦谷公園', '綠草如茵佐敦谷', '風景如畫佐敦谷', '清水灣道佐敦谷', '群山環抱佐敦谷'],
+                shortItems: [
+                    '踏進無邊際中央大草坪，感受柔軟青草',
+                    '在翠綠大草坪鋪野餐墊，與家人假日野餐',
+                    '在寬闊草坪追逐彩虹肥皂泡，笑聲傳山谷',
+                    '仰望微風吹過草坪翻起綠浪，清香撲鼻',
+                    '聽青少年圍坐草地彈結他唱歌，歌聲悠揚',
+                    '在遙控模型賽車場看賽車風馳電掣',
+                    '觀車手站操控台專注控制賽車過彎',
+                    '看賽車場電子計時屏與有蓋維修站運作',
+                    '在高地看台俯瞰遙控賽車激烈追逐場面',
+                    '走進綠色植物迷宮，與夥伴比賽找出口',
+                    '登植物迷宮中央小觀景台，向夥伴揮手',
+                    '聞迷宮修剪整齊灌木叢清香，享尋路樂',
+                    '參觀玻璃溫室植物館，認識仙人掌多肉',
+                    '走進藥用植物園輕嗅薄荷紫蘇，神清氣爽',
+                    '抄寫植物名牌中草藥知識，學習自然生態',
+                    '賞溫室珍稀蘭花悄然綻放，色彩斑斕',
+                    '漫步四季花園，賞五顏六色繡球花薰衣草',
+                    '在蝴蝶園觀鳳蝶與粉蝶在花叢翩翩飛舞',
+                    '聽清澈小溪流過鵝卵石河床潺潺水聲',
+                    '在竹林掩映木涼亭小憩，感受田園詩意',
+                    '觀蜜蜂在向日葵花蕊忙碌採蜜，識生態',
+                    '閱堆填區變身歷史展板，了解保育奇蹟',
+                    '賞草地旁可愛環保再生雕塑，珍惜資源',
+                    '觀林蔭大道排列太陽能環保路燈設計',
+                    '在兒童區與長者健體區感受老少咸宜氣氛',
+                    '登北面高地觀景台，遠眺雄偉飛鵝山輪廓',
+                    '在山谷觀景台賞夕陽把大草坪染成金黃',
+                    '傍晚看成群歸巢雀鳥飛回樹林清脆鳴叫',
+                    '感受黃昏清涼山風吹拂，洗去整天疲勞',
+                    '看遊人自覺帶走野餐垃圾，讚歎環保公德'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽觀塘佐敦谷公園，',
+                        '在迷人晚霞中離開佐敦谷時，',
+                        '回想起今天在佐敦谷公園，',
+                        '這趟充滿綠意的佐敦谷之旅，',
+                        '躺在無邊際中央大草坪上時，',
+                        '走遍植物迷宮與遙控賽車場，',
+                        '這次與夥伴同遊佐敦谷公園，',
+                        '得知堆填區變身綠色公園後，',
+                        '在佐敦谷野餐與賞蝶半天後，',
+                        '細味今天在佐敦谷公園的見聞，'
+                    ],
+                    cores: [
+                        '堆填區蛻變翠綠樂園，敬佩環保修復奇蹟。',
+                        '在無邊際大草坪野餐追泡泡，純真快樂難忘。',
+                        '遙控賽車手專注操控，明白技術源自勤奮。',
+                        '溫室與藥用植物園品種豐富，認識自然奧秘。',
+                        '植物迷宮尋路有趣，與夥伴闖關刺激開心。',
+                        '四季花園鳳蝶翩翩飛舞，學習壓力頓時消散。',
+                        '遊人自覺帶走垃圾不踐踏花草，環保公德好。',
+                        '太陽能路燈與再生雕塑處處，實踐低碳生活。',
+                        '登高地觀景台遠眺飛鵝山，群山美景陶醉。',
+                        '夕陽餘暉把草坪染金黃，山谷晚霞美得屏息。',
+                        '清澈小溪潺潺流過鵝卵石，感受和諧寧靜。',
+                        '只要用心愛護地球，荒地也能變成人氣綠洲。',
+                        '從植物迷宮走到賽車場，步移景換景色豐富。',
+                        '青草清香與清脆鳥鳴相伴，生態之旅獲益多。',
+                        '與夥伴在竹林涼亭分享點心，溫暖友誼難忘。'
+                    ]
+                }
+            },
+            {
+                id: 'zcb',
+                name: '零碳天地',
+                shortTag: '零碳',
+                color: '#059669',
+                desc: '零碳建築、都市原生林木棧道、太陽能斜屋頂、生態水池與環保展館',
+                placeAliases: ['九龍灣零碳天地', '建造業零碳天地', '觀塘區零碳天地', '環保零碳天地', '零碳建築天地', '都市綠洲零碳天地'],
+                shortItems: [
+                    '仰望流線型斜屋頂鋪滿閃亮太陽能光伏板',
+                    '看大型風力發電風車在微風中緩緩轉動',
+                    '賞外牆垂直綠化植物瀑布，為建築降溫',
+                    '在戶外單車發電區踩單車點亮LED燈泡',
+                    '觀透水環保地磚收集雨水循環再用的巧思',
+                    '閱零碳建築導覽圖，認識電力回饋電網',
+                    '在戶外生態水池旁數色彩斑斕錦鯉游動',
+                    '走進天然竹子搭建藝術涼亭乘涼，清風習習',
+                    '觀水池荷葉晶瑩水珠與水生植物淨水過程',
+                    '聽生態水池流水潺潺聲，洗去商業區喧囂',
+                    '漫步都市原生林架空木棧道，享森林浴',
+                    '辨認樹幹名牌上土沉香、樟樹與秋楓等樹',
+                    '聽相思雀與白頭翁在茂密樹枝清脆鳴叫',
+                    '觀樹叢中精緻小昆蟲旅館，為蜜蜂建家園',
+                    '賞林邊盛開野牡丹花與採蜜蝴蝶，有生機',
+                    '沿林間雨水生態小溪散步，呼吸芬多精',
+                    '走進室內互動環保展館，操作觸控屏幕',
+                    '玩低碳飲食互動遊戲，認識食物碳足跡',
+                    '看模擬風洞裝置示範自然穿堂風降溫效果',
+                    '挑戰環保知識問答遊戲，贏得滿分煙花動畫',
+                    '參觀零碳智慧家居樣板間，識節能感應器',
+                    '觀天花板特製冷樑降溫系統，安靜又省電',
+                    '在環保建材牆觸摸回收玻璃塑膠製地磚',
+                    '看生物柴油發電機模型，了解廢食油發電',
+                    '比較節水花灑與智能電錶，學習家居節能',
+                    '掃展品二維碼看環保工程短片，增長知識',
+                    '在戶外綠化草坪木平台休息，享受陽光',
+                    '賞草坪旁廢棄金屬拼砌環保動物雕塑',
+                    '黃昏從原生林木平台回望太陽能屋頂晚霞',
+                    '看太陽能庭院燈在暮色中自動亮起，結束'
+                ],
+                reflections: {
+                    openers: [
+                        '這次遊覽九龍灣零碳天地，',
+                        '在暮色中離開零碳天地時，',
+                        '回想起今天在零碳天地的見聞，',
+                        '這趟富有意義的零碳天地之旅，',
+                        '漫步在都市原生林木棧道上，',
+                        '參觀太陽能屋頂與環保展館後，',
+                        '這次與夥伴同遊零碳天地，',
+                        '體驗踩單車發電與低碳遊戲後，',
+                        '在零碳天地學習環保知識後，',
+                        '細味今天在零碳天地的所見所聞，'
+                    ],
+                    cores: [
+                        '綠色建築能把多餘電力回饋社區，環保智慧佩服。',
+                        '商廈群中藏著都市原生林，體會城市綠化可貴。',
+                        '廢棄玻璃塑膠變環保磚，明白循環再用意義。',
+                        '踩單車點亮燈泡體驗，懂得每度電來之不易。',
+                        '玩低碳飲食遊戲後，立志在生活裡節約能源。',
+                        '聽相思雀鳴叫呼吸芬多精，人與自然真和諧。',
+                        '智慧家居節能感應器先進，對綠色科技有信心。',
+                        '生態水池錦鯉暢泳竹亭清涼，洗去喧囂煩惱。',
+                        '廢食油轉化清潔電能，科學家環保創意讚歎。',
+                        '保護地球不是口號，而是每天實踐生活態度。',
+                        '從生態水池逛到原生林棧道，處處具教育意義。',
+                        '小昆蟲旅館為蜜蜂建家園，展現建築生態關懷。',
+                        '與夥伴辨認本土樹木玩問答，收穫豐富快樂。',
+                        '黃昏太陽能屋頂映照晚霞，科技自然融為一體。',
+                        '環保啟蒙之旅學會珍惜資源，回家定付諸實行。'
+                    ]
+                }
+            }
+        ];
+
+        const SEC1_TIMES = [
+            '時間：上星期六早上（風和日麗）',
+            '時間：上個星期天下午（陽光普照）',
+            '時間：學校假期第一天（秋高氣爽）',
+            '時間：上週六清晨（天朗氣清）',
+            '時間：上個週末上午（微風輕拂）',
+            '時間：剛過去的星期日（陽光明媚）',
+            '時間：週末假日早上（天氣晴朗）',
+            '時間：上星期五放學後（天氣涼爽）',
+            '時間：上個月公眾假期（不冷不熱）',
+            '時間：上週日下午黃昏前（晚霞迷人）'
+        ];
+
+        const SEC1_COMPANIONS = [
+            '同遊人物：我和爸爸媽媽一家人',
+            '同遊人物：我與學校中文科考察隊師生',
+            '同遊人物：我和哥哥、妹妹及父母',
+            '同遊人物：我和好朋友小明（家長陪同）',
+            '同遊人物：我與爺爺奶奶及父母一家五口',
+            '同遊人物：我和媽媽（參加社區親子遊）',
+            '同遊人物：我和要好的同學們結伴同行',
+            '同遊人物：爸爸帶著我和弟弟一同前往',
+            '同遊人物：我和表姐、表弟及姑媽',
+            '同遊人物：我與家人背著相機和背包'
+        ];
+
+        const SEC1_PURPOSES = [
+            '（展開觀塘探索之旅）',
+            '（親身感受景點特色）',
+            '（細心觀察記錄風景）',
+            '（度過愉快週末假期）',
+            '（尋找難忘景物與回憶）',
+            '（進行步移法寫作考察）'
+        ];
+
+        const CORPUS_CACHE = {};
+
+        function getSpotCorpus(spotId) {
+            if (CORPUS_CACHE[spotId]) return CORPUS_CACHE[spotId];
+            const spot = SPOTS_DATA.find(s => s.id === spotId);
+            if (!spot) return null;
+
+            // 1. 首段 300 項不重覆「時間 ｜ 地點 ｜ 同遊人物」要點
+            const sec1 = [];
+            const sec1Set = new Set();
+            for (let t = 0; t < SEC1_TIMES.length; t++) {
+                for (let c = 0; c < SEC1_COMPANIONS.length; c++) {
+                    for (let p = 0; p < SEC1_PURPOSES.length; p++) {
+                        const alias = spot.placeAliases[(t + c + p) % spot.placeAliases.length];
+                        const text = `${SEC1_TIMES[t]} ｜ 地點：${alias} ｜ ${SEC1_COMPANIONS[c]}${SEC1_PURPOSES[p]}`;
+                        if (!sec1Set.has(text) && sec1.length < 300) {
+                            sec1Set.add(text);
+                            sec1.push({ id: `${spotId}_s0_${sec1.length + 1}`, num: sec1.length + 1, text });
+                        }
+                    }
+                }
+            }
+
+            // 2. 第二、三、四段共用子景點短句池（300 項約 10–16 字短句）
+            const prefixes = ['', '', '', '', '', '上午時分，', '午後陽光下，', '走近細看，', '沿途漫步時，', '黃昏前夕，'];
+            const subSpotsPool = [];
+            const subSet = new Set();
+            for (let p = 0; p < prefixes.length; p++) {
+                for (let s = 0; s < spot.shortItems.length; s++) {
+                    const base = spot.shortItems[(s + p * 3) % spot.shortItems.length];
+                    const text = `${prefixes[p]}${base}`;
+                    if (!subSet.has(text) && subSpotsPool.length < 300) {
+                        subSet.add(text);
+                        subSpotsPool.push({
+                            id: `${spotId}_sub_${subSpotsPool.length + 1}`,
+                            num: subSpotsPool.length + 1,
+                            baseKey: base,
+                            text
+                        });
+                    }
+                }
+            }
+
+            // 3. 末段（第五段）300 項約 20–30 字精煉專屬感想
+            const reflections = [];
+            const refSet = new Set();
+            const { openers, cores } = spot.reflections;
+            for (let v = 0; v < 2; v++) {
+                for (let o = 0; o < openers.length; o++) {
+                    for (let c = 0; c < cores.length; c++) {
+                        const op = openers[o];
+                        const co = cores[(c + o * 2 + v * 5) % cores.length];
+                        const sentence = v === 0
+                            ? `${op}${co}`
+                            : `${co.replace(/。$/, '')}，${op.replace(/，$/, '')}真難忘！`;
+                        if (!refSet.has(sentence) && reflections.length < 300) {
+                            refSet.add(sentence);
+                            reflections.push({
+                                id: `${spotId}_ref_${reflections.length + 1}`,
+                                num: reflections.length + 1,
+                                text: sentence
+                            });
+                        }
+                    }
+                }
+            }
+
+            CORPUS_CACHE[spotId] = { sec1, subSpotsPool, reflections };
+            return CORPUS_CACHE[spotId];
+        }
+
+        /* ====================================================================
+           2. 嚴格師生權限隔離、教師密碼儲存與雙公共 WSS 原生 WebSocket 同步
+           ==================================================================== */
+        const TEACHER_PWD_STORAGE_KEY = 'kt_travelogue_teacher_pwd_v3';
+
+        const STATE = {
+            roomCode: 'KT2026',
+            isStudentLockedMode: false,
+            teacherAuthenticated: false,
+            view: 'login',
+            student: { className: '', seat: '', name: '', uid: '' },
+            selectedSpotId: null,
+            currentSection: 0,
+            selections: [null, null, null, null, null],
+            randomBatches: [null, null, null, null, null],
+            browseAllMode: false,
+            currentPage: 1,
+            pageSize: 12,
+            searchQuery: '',
+            roomMeta: { unlocked: false, resetVersion: 1, teacherPassword: null },
+            lockedReflections: {},
+            submissions: {},
+            bcChannel: null,
+            sockets: [],
+            clientId: 'cli_' + Math.random().toString(36).slice(2, 10)
+        };
+
+        const SECTION_META = [
+            { title: '1. 首段（時間、地點、同遊人物）', hint: '簡潔列出旅遊時間、地點與同遊人物（共 300 項）。' },
+            { title: '2. 第二段（景點一 — 同地點十多字短句）', hint: '從同地點 300 個相關子景點短句中隨機抽取 8 項，可按「隨機換一批」。' },
+            { title: '3. 第三段（景點二 — 同地點十多字短句）', hint: '從同地點 300 個相關子景點短句中隨機抽取，自動排除其他段已選項目。' },
+            { title: '4. 第四段（景點三 — 同地點十多字短句）', hint: '從同地點 300 個相關子景點短句中隨機抽取，完成步移法第三個景點。' },
+            { title: '5. 末段／第五段（精煉感想約 20–30 字 — 單人獨佔隱藏）', hint: '本景點專屬 300 項精煉感想！只要有同學選了即對全班隱藏，直到老師解鎖。' }
+        ];
+
+        function initApp() {
+            const params = new URLSearchParams(window.location.search);
+            const roomParam = params.get('room');
+            const roleParam = (params.get('role') || '').trim().toLowerCase();
+
+            if (roomParam && roomParam.trim()) {
+                STATE.roomCode = roomParam.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            }
+
+            if (roleParam === 'student') {
+                enforceStudentRoleLock();
+            }
+
+            document.getElementById('input-room-code').value = STATE.roomCode;
+            document.getElementById('header-room-code').textContent = STATE.roomCode;
+            const teacherRoomEl = document.getElementById('teacher-room-code');
+            if (teacherRoomEl) teacherRoomEl.textContent = STATE.roomCode;
+
+            bindStaticEvents();
+            renderSpotsGrid();
+            bindRoomSync(STATE.roomCode);
+        }
+
+        function bindStaticEvents() {
+            // 登入表單與頂部按鈕
+            document.getElementById('student-login-form').addEventListener('submit', handleStudentLogin);
+            document.getElementById('btn-change-student').addEventListener('click', () => switchView('login'));
+
+            const btnDownloadHtml = document.getElementById('btn-download-html');
+            if (btnDownloadHtml) btnDownloadHtml.addEventListener('click', downloadHtmlFile);
+
+            const btnOpenTeacher = document.getElementById('btn-open-teacher');
+            if (btnOpenTeacher) btnOpenTeacher.addEventListener('click', openTeacherAuthModal);
+
+            const btnReturnTeacher = document.getElementById('btn-return-teacher');
+            if (btnReturnTeacher) btnReturnTeacher.addEventListener('click', returnToTeacherConsole);
+
+            const btnLoginShowQr = document.getElementById('btn-login-show-qr');
+            if (btnLoginShowQr) btnLoginShowQr.addEventListener('click', openQrModal);
+
+            // 五段分頁切換（事件委派）
+            document.getElementById('sections-tabs-bar').addEventListener('click', (e) => {
+                const tab = e.target.closest('[data-sec]');
+                if (tab) {
+                    const secIdx = Number(tab.getAttribute('data-sec'));
+                    if (!Number.isNaN(secIdx)) switchSection(secIdx);
+                }
+            });
+
+            // 搜尋、隨機與分頁控制
+            document.getElementById('option-search-input').addEventListener('input', handleSearchOptions);
+            document.getElementById('btn-shuffle-batch').addEventListener('click', shuffleRandomBatch);
+            document.getElementById('btn-browse-all').addEventListener('click', showAllOptionsMode);
+            document.getElementById('btn-next-section').addEventListener('click', goToNextUnfinishedSection);
+            document.getElementById('btn-clear-section').addEventListener('click', clearCurrentSectionSelection);
+            document.getElementById('btn-prev-page').addEventListener('click', () => changePage(-1));
+            document.getElementById('btn-next-page').addEventListener('click', () => changePage(1));
+
+            // 工作紙大綱點擊跳轉、複製、列印、提交
+            document.getElementById('print-worksheet-area').addEventListener('click', (e) => {
+                const jumpBox = e.target.closest('[data-jump-sec]');
+                if (jumpBox) {
+                    const idx = Number(jumpBox.getAttribute('data-jump-sec'));
+                    if (!Number.isNaN(idx)) switchSection(idx);
+                }
+            });
+            document.getElementById('btn-copy-essay').addEventListener('click', copyFullEssay);
+            document.getElementById('btn-print-worksheet').addEventListener('click', printWorksheet);
+            document.getElementById('btn-submit-work').addEventListener('click', submitStudentWork);
+
+            // 教師控制台事件（若非學生模式）
+            if (!STATE.isStudentLockedMode) {
+                const bindClick = (id, fn) => {
+                    const el = document.getElementById(id);
+                    if (el) el.addEventListener('click', fn);
+                };
+                bindClick('btn-teacher-qr', openQrModal);
+                bindClick('btn-teacher-demo', teacherPreviewStudentPage);
+                bindClick('btn-teacher-unlock', toggleTeacherUnlock);
+                bindClick('btn-teacher-download', downloadHtmlFile);
+                bindClick('btn-teacher-csv', exportSubmissionsCSV);
+                bindClick('btn-teacher-reset', openResetConfirmModal);
+                bindClick('btn-teacher-logout', logoutTeacherConsole);
+                bindClick('btn-reset-default-pwd', resetTeacherPasswordToDefault);
+                bindClick('btn-copy-room-url', copyShareRoomUrl);
+                bindClick('btn-new-room-code', generateNewRoomCode);
+                bindClick('btn-confirm-reset', executeTeacherReset);
+
+                const pwdForm = document.getElementById('form-change-teacher-pwd');
+                if (pwdForm) pwdForm.addEventListener('submit', handleChangeTeacherPassword);
+
+                const authForm = document.getElementById('form-teacher-auth');
+                if (authForm) authForm.addEventListener('submit', verifyTeacherPassword);
+
+                const filterInput = document.getElementById('teacher-filter-input');
+                if (filterInput) filterInput.addEventListener('input', renderTeacherSubmissions);
+
+                document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const modalId = btn.getAttribute('data-close-modal');
+                        if (modalId) closeModal(modalId);
+                    });
+                });
+            }
+        }
+
+        function enforceStudentRoleLock() {
+            STATE.isStudentLockedMode = true;
+            STATE.teacherAuthenticated = false;
+            document.getElementById('role-badge-pill').classList.remove('hidden');
+            document.querySelectorAll('.teacher-only-ui').forEach(el => {
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            });
+            const demoBar = document.getElementById('teacher-demo-banner');
+            if (demoBar && demoBar.parentNode) demoBar.parentNode.removeChild(demoBar);
+        }
+
+        function bindRoomSync(roomCode) {
+            loadLocalRoomState(roomCode);
+
+            if (STATE.bcChannel) {
+                try { STATE.bcChannel.close(); } catch (e) {}
+            }
+            if ('BroadcastChannel' in window) {
+                try {
+                    STATE.bcChannel = new BroadcastChannel(`kt_travelogue_bc_${roomCode}`);
+                    STATE.bcChannel.onmessage = (ev) => handleIncomingSyncPayload(ev.data);
+                } catch (e) {}
+            }
+
+            connectDualWssBrokers(roomCode);
+        }
+
+        function connectDualWssBrokers(roomCode) {
+            STATE.sockets.forEach(ws => { try { ws.close(); } catch (e) {} });
+            STATE.sockets = [];
+
+            const brokers = [
+                'wss://broker.emqx.io:8084/mqtt',
+                'wss://test.mosquitto.org:8081/mqtt'
+            ];
+            const topic = `hk/kwuntong/travelogue/v3/${roomCode}`;
+
+            brokers.forEach((url) => {
+                try {
+                    const ws = new WebSocket(url, ['mqtt']);
+                    ws.binaryType = 'arraybuffer';
+
+                    ws.onopen = () => {
+                        const cid = `${STATE.clientId}_${Math.floor(Math.random() * 999)}`;
+                        ws.send(buildMqttConnectPacket(cid));
+                        setTimeout(() => {
+                            if (ws.readyState === WebSocket.OPEN) {
+                                ws.send(buildMqttSubscribePacket(1, topic));
+                                updateSyncIndicator(true);
+                                publishMqttJson(ws, topic, {
+                                    sender: STATE.clientId,
+                                    roomCode,
+                                    type: 'SYNC_REQUEST',
+                                    ts: Date.now()
+                                });
+                            }
+                        }, 180);
+                    };
+
+                    ws.onmessage = (evt) => {
+                        const msgText = parseMqttPublishPayload(new Uint8Array(evt.data));
+                        if (!msgText) return;
+                        try {
+                            const payload = JSON.parse(msgText);
+                            handleIncomingSyncPayload(payload);
+                        } catch (e) {}
+                    };
+
+                    ws.onerror = () => { checkAnySocketAlive(); };
+                    ws.onclose = () => { checkAnySocketAlive(); };
+
+                    STATE.sockets.push(ws);
+                } catch (e) {}
+            });
+        }
+
+        function checkAnySocketAlive() {
+            const alive = STATE.sockets.some(s => s && s.readyState === WebSocket.OPEN);
+            updateSyncIndicator(alive);
+        }
+
+        function updateSyncIndicator(online) {
+            const dot = document.getElementById('sync-status-dot');
+            const txt = document.getElementById('sync-status-text');
+            if (!dot || !txt) return;
+            if (online) {
+                dot.classList.remove('offline');
+                txt.textContent = '跨裝置雲端已連線';
+            } else {
+                dot.classList.add('offline');
+                txt.textContent = '離線／本機模式就緒';
+            }
+        }
+
+        /* 精簡原生 MQTT v3.1.1 封包組裝與解析 */
+        function encodeUtf8Bytes(str) {
+            return new TextEncoder().encode(str);
+        }
+
+        function encodeRemainingLength(len) {
+            const out = [];
+            do {
+                let d = len % 128;
+                len = Math.floor(len / 128);
+                if (len > 0) d = d | 128;
+                out.push(d);
+            } while (len > 0);
+            return out;
+        }
+
+        function buildMqttConnectPacket(clientId) {
+            const proto = [0, 4, 77, 81, 84, 84, 4, 2, 0, 60];
+            const cidBytes = encodeUtf8Bytes(clientId);
+            const payload = [...proto, (cidBytes.length >> 8) & 0xff, cidBytes.length & 0xff, ...cidBytes];
+            return new Uint8Array([0x10, ...encodeRemainingLength(payload.length), ...payload]);
+        }
+
+        function buildMqttSubscribePacket(packetId, topic) {
+            const tBytes = encodeUtf8Bytes(topic);
+            const payload = [(packetId >> 8) & 0xff, packetId & 0xff, (tBytes.length >> 8) & 0xff, tBytes.length & 0xff, ...tBytes, 0x00];
+            return new Uint8Array([0x82, ...encodeRemainingLength(payload.length), ...payload]);
+        }
+
+        function publishMqttJson(ws, topic, obj) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            const tBytes = encodeUtf8Bytes(topic);
+            const mBytes = encodeUtf8Bytes(JSON.stringify(obj));
+            const payload = [(tBytes.length >> 8) & 0xff, tBytes.length & 0xff, ...tBytes, ...mBytes];
+            const pkt = new Uint8Array([0x30, ...encodeRemainingLength(payload.length), ...payload]);
+            try { ws.send(pkt); } catch (e) {}
+        }
+
+        function parseMqttPublishPayload(buf) {
+            if (!buf || buf.length < 4) return null;
+            const packetType = buf[0] & 0xf0;
+            if (packetType !== 0x30) return null;
+            let multiplier = 1;
+            let idx = 1;
+            let encodedByte;
+            do {
+                if (idx >= buf.length) return null;
+                encodedByte = buf[idx++];
+                multiplier *= 128;
+            } while ((encodedByte & 128) !== 0);
+
+            if (idx + 2 > buf.length) return null;
+            const topicLen = (buf[idx] << 8) | buf[idx + 1];
+            idx += 2 + topicLen;
+            if (idx > buf.length) return null;
+            return new TextDecoder().decode(buf.slice(idx));
+        }
+
+        function emitRoomEvent(eventObj) {
+            const payload = {
+                ...eventObj,
+                sender: STATE.clientId,
+                roomCode: STATE.roomCode,
+                ts: Date.now()
+            };
+            saveLocalRoomState(STATE.roomCode);
+
+            if (STATE.bcChannel) {
+                try { STATE.bcChannel.postMessage(payload); } catch (e) {}
+            }
+
+            const topic = `hk/kwuntong/travelogue/v3/${STATE.roomCode}`;
+            STATE.sockets.forEach(ws => publishMqttJson(ws, topic, payload));
+        }
+
+        function handleIncomingSyncPayload(ev) {
+            if (!ev || ev.roomCode !== STATE.roomCode || ev.sender === STATE.clientId) return;
+
+            if (ev.type === 'SYNC_REQUEST') {
+                emitRoomEvent({
+                    type: 'FULL_SNAPSHOT',
+                    roomMeta: STATE.roomMeta,
+                    lockedReflections: STATE.lockedReflections,
+                    submissions: STATE.submissions
+                });
+                return;
+            }
+
+            if (ev.type === 'FULL_SNAPSHOT') {
+                if (ev.roomMeta) {
+                    if (ev.roomMeta.teacherPassword) {
+                        STATE.roomMeta.teacherPassword = String(ev.roomMeta.teacherPassword).trim();
+                        SafeStorage.setItem(TEACHER_PWD_STORAGE_KEY, STATE.roomMeta.teacherPassword);
+                    }
+                    if ((ev.roomMeta.resetVersion || 1) >= (STATE.roomMeta.resetVersion || 1)) {
+                        STATE.roomMeta.unlocked = !!ev.roomMeta.unlocked;
+                        STATE.roomMeta.resetVersion = ev.roomMeta.resetVersion || 1;
+                    }
+                }
+                if (ev.lockedReflections) {
+                    STATE.lockedReflections = { ...STATE.lockedReflections, ...ev.lockedReflections };
+                }
+                if (ev.submissions) {
+                    STATE.submissions = { ...STATE.submissions, ...ev.submissions };
+                }
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'UPDATE_TEACHER_PASSWORD') {
+                const incomingPwd = ev.teacherPassword ? String(ev.teacherPassword).trim() : null;
+                STATE.roomMeta.teacherPassword = incomingPwd;
+                if (incomingPwd) {
+                    SafeStorage.setItem(TEACHER_PWD_STORAGE_KEY, incomingPwd);
+                } else {
+                    SafeStorage.removeItem(TEACHER_PWD_STORAGE_KEY);
+                }
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'LOCK_REFLECTION' && ev.lockInfo) {
+                STATE.lockedReflections[ev.optionId] = ev.lockInfo;
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'UNLOCK_REFLECTION' && ev.optionId) {
+                delete STATE.lockedReflections[ev.optionId];
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'SET_UNLOCK') {
+                STATE.roomMeta.unlocked = !!ev.unlocked;
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'SUBMIT_WORK' && ev.submission) {
+                STATE.submissions[ev.submission.studentKey] = ev.submission;
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'DELETE_SUBMISSION' && ev.studentKey) {
+                delete STATE.submissions[ev.studentKey];
+                saveLocalRoomState(STATE.roomCode);
+                refreshAll();
+                return;
+            }
+
+            if (ev.type === 'RESET_ACTIVITY') {
+                const keepPwd = getActiveTeacherPassword() !== '1234' ? getActiveTeacherPassword() : null;
+                STATE.roomMeta = {
+                    unlocked: false,
+                    resetVersion: ev.resetVersion || ((STATE.roomMeta.resetVersion || 1) + 1),
+                    teacherPassword: keepPwd
+                };
+                STATE.lockedReflections = {};
+                STATE.submissions = {};
+                saveLocalRoomState(STATE.roomCode);
+                if (STATE.view === 'student') {
+                    STATE.selections = [null, null, null, null, null];
+                    STATE.randomBatches = [null, null, null, null, null];
+                    document.getElementById('submit-receipt-banner').classList.add('hidden');
+                    showToast('老師已重設本課堂活動，請重新選取內容！', 'warning');
+                }
+                refreshAll();
+            }
+        }
+
+        window.addEventListener('storage', (ev) => {
+            if (ev.key === TEACHER_PWD_STORAGE_KEY || (ev.key && ev.key.startsWith(`kt_v3_${STATE.roomCode}_`))) {
+                loadLocalRoomState(STATE.roomCode);
+                refreshAll();
+            }
+        });
+
+        function loadLocalRoomState(roomCode) {
+            const prefix = `kt_v3_${roomCode}_`;
+            const storedPwdRaw = SafeStorage.getItem(TEACHER_PWD_STORAGE_KEY);
+            const storedPwd = storedPwdRaw && storedPwdRaw.trim() ? storedPwdRaw.trim() : null;
+
+            try {
+                const meta = JSON.parse(SafeStorage.getItem(prefix + 'meta') || 'null');
+                const metaPwd = meta && meta.teacherPassword && String(meta.teacherPassword).trim()
+                    ? String(meta.teacherPassword).trim()
+                    : null;
+                const finalPwd = storedPwd || metaPwd || null;
+
+                STATE.roomMeta = {
+                    unlocked: meta ? !!meta.unlocked : false,
+                    resetVersion: meta && meta.resetVersion ? meta.resetVersion : 1,
+                    teacherPassword: finalPwd
+                };
+                STATE.lockedReflections = JSON.parse(SafeStorage.getItem(prefix + 'locks') || '{}');
+                STATE.submissions = JSON.parse(SafeStorage.getItem(prefix + 'subs') || '{}');
+            } catch (e) {
+                STATE.roomMeta = { unlocked: false, resetVersion: 1, teacherPassword: storedPwd };
+                STATE.lockedReflections = {};
+                STATE.submissions = {};
+            }
+        }
+
+        function saveLocalRoomState(roomCode) {
+            const prefix = `kt_v3_${roomCode}_`;
+            const cleanPwd = STATE.roomMeta.teacherPassword && String(STATE.roomMeta.teacherPassword).trim()
+                ? String(STATE.roomMeta.teacherPassword).trim()
+                : null;
+            STATE.roomMeta.teacherPassword = cleanPwd;
+
+            if (cleanPwd) {
+                SafeStorage.setItem(TEACHER_PWD_STORAGE_KEY, cleanPwd);
+            } else {
+                SafeStorage.removeItem(TEACHER_PWD_STORAGE_KEY);
+            }
+
+            SafeStorage.setItem(prefix + 'meta', JSON.stringify(STATE.roomMeta));
+            SafeStorage.setItem(prefix + 'locks', JSON.stringify(STATE.lockedReflections));
+            SafeStorage.setItem(prefix + 'subs', JSON.stringify(STATE.submissions));
+        }
+
+        /* ====================================================================
+           3. 學生登入、景點選擇、五段作答與末段感想獨佔隱藏（安全 DOM 建構）
+           ==================================================================== */
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const roomInput = document.getElementById('input-room-code').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            const className = document.getElementById('input-class').value.trim().toUpperCase();
+            const seat = document.getElementById('input-seat').value.trim().padStart(2, '0');
+            const name = document.getElementById('input-name').value.trim();
+
+            if (!roomInput || !className || !seat || !name) {
+                showToast('請填寫完整的房間代碼、班別、學號及姓名！', 'error');
+                return;
+            }
+
+            const roomChanged = roomInput !== STATE.roomCode;
+            STATE.roomCode = roomInput;
+            STATE.student = { className, seat, name, uid: `${className}_${seat}_${name}` };
+
+            document.getElementById('header-room-code').textContent = STATE.roomCode;
+            const teacherRoomEl = document.getElementById('teacher-room-code');
+            if (teacherRoomEl) teacherRoomEl.textContent = STATE.roomCode;
+
+            document.getElementById('student-badge').classList.remove('hidden');
+            document.getElementById('student-badge-text').textContent = `${className} (${seat}) ${name}`;
+
+            document.getElementById('ws-class').textContent = className;
+            document.getElementById('ws-seat').textContent = seat;
+            document.getElementById('ws-name').textContent = name;
+
+            if (roomChanged) {
+                STATE.selections = [null, null, null, null, null];
+                STATE.randomBatches = [null, null, null, null, null];
+                bindRoomSync(STATE.roomCode);
+            }
+
+            switchView('student');
+            showToast(`歡迎 ${className} 班 ${name} 同學！`, 'success');
+        }
+
+        function switchView(targetView) {
+            if (targetView === 'teacher') {
+                if (STATE.isStudentLockedMode || !STATE.teacherAuthenticated) {
+                    return;
+                }
+            }
+
+            STATE.view = targetView;
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-student').classList.add('hidden');
+            const teacherSec = document.getElementById('view-teacher');
+            if (teacherSec) teacherSec.classList.add('hidden');
+
+            const demoBar = document.getElementById('teacher-demo-banner');
+            if (demoBar) {
+                if (STATE.teacherAuthenticated && targetView !== 'teacher') {
+                    demoBar.classList.remove('hidden');
+                    const dRoom = document.getElementById('demo-room-label');
+                    if (dRoom) dRoom.textContent = STATE.roomCode;
+                } else {
+                    demoBar.classList.add('hidden');
+                }
+            }
+
+            if (targetView === 'login') {
+                document.getElementById('view-login').classList.remove('hidden');
+            } else if (targetView === 'student') {
+                document.getElementById('view-student').classList.remove('hidden');
+                refreshAll();
+            } else if (targetView === 'teacher' && teacherSec) {
+                teacherSec.classList.remove('hidden');
+                refreshAll();
+            }
+        }
+
+        function renderSpotsGrid() {
+            const grid = document.getElementById('spots-grid');
+            grid.innerHTML = '';
+            SPOTS_DATA.forEach(spot => {
+                const isSel = STATE.selectedSpotId === spot.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'spot-card' + (isSel ? ' selected' : '');
+                btn.addEventListener('click', () => selectSpot(spot.id));
+
+                const topRow = document.createElement('div');
+                topRow.style.cssText = 'display:flex; align-items:center; justify-content:space-between; width:100%;';
+
+                const badge = document.createElement('span');
+                badge.className = 'spot-badge-icon';
+                badge.style.background = spot.color;
+                badge.textContent = spot.shortTag;
+
+                const statusSpan = document.createElement('span');
+                statusSpan.style.cssText = `font-size:12px; font-weight:900; color:${isSel ? '#059669' : '#9CA3AF'};`;
+                statusSpan.textContent = isSel ? '✓ 已選取' : '點擊選擇';
+
+                topRow.appendChild(badge);
+                topRow.appendChild(statusSpan);
+
+                const infoBox = document.createElement('div');
+                const titleDiv = document.createElement('div');
+                titleDiv.style.cssText = 'font-size:16px; font-weight:900; color:#111827;';
+                titleDiv.textContent = spot.name;
+
+                const descDiv = document.createElement('div');
+                descDiv.style.cssText = 'font-size:12px; color:#6B7280; margin-top:4px;';
+                descDiv.textContent = spot.desc;
+
+                infoBox.appendChild(titleDiv);
+                infoBox.appendChild(descDiv);
+
+                btn.appendChild(topRow);
+                btn.appendChild(infoBox);
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectSpot(spotId) {
+            if (STATE.selectedSpotId === spotId) return;
+
+            if (STATE.selections[4]) {
+                releaseReflectionLock(STATE.selections[4].id);
+            }
+
+            STATE.selectedSpotId = spotId;
+            STATE.selections = [null, null, null, null, null];
+            STATE.randomBatches = [null, null, null, null, null];
+            STATE.currentSection = 0;
+            STATE.browseAllMode = false;
+            STATE.currentPage = 1;
+            STATE.searchQuery = '';
+            document.getElementById('option-search-input').value = '';
+            document.getElementById('submit-receipt-banner').classList.add('hidden');
+
+            for (let i = 0; i < 5; i++) {
+                generateRandomBatch(i, false);
+            }
+
+            const spot = SPOTS_DATA.find(s => s.id === spotId);
+            document.getElementById('selected-spot-badge').textContent = `已選：${spot.name}`;
+            document.getElementById('ws-spot').textContent = spot.name;
+            document.getElementById('material-workspace').classList.remove('hidden');
+
+            renderSpotsGrid();
+            refreshAll();
+            showToast(`已選擇「${spot.name}」，請完成五段構思！`, 'success');
+        }
+
+        function getPoolForSection(spotId, secIdx) {
+            const corpus = getSpotCorpus(spotId);
+            if (!corpus) return [];
+            if (secIdx === 0) return corpus.sec1;
+            if (secIdx >= 1 && secIdx <= 3) return corpus.subSpotsPool;
+            return corpus.reflections;
+        }
+
+        function isItemHiddenOrExcluded(item, secIdx) {
+            if (secIdx >= 1 && secIdx <= 3) {
+                for (let other = 1; other <= 3; other++) {
+                    if (other !== secIdx && STATE.selections[other]) {
+                        if (STATE.selections[other].id === item.id ||
+                            (item.baseKey && STATE.selections[other].baseKey === item.baseKey)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            if (secIdx === 4) {
+                if (STATE.roomMeta.unlocked) return false;
+                const lockInfo = STATE.lockedReflections[item.id];
+                if (!lockInfo) return false;
+                return lockInfo.uid !== STATE.student.uid;
+            }
+            return false;
+        }
+
+        function generateRandomBatch(secIdx, notify = true) {
+            if (!STATE.selectedSpotId) return;
+            const pool = getPoolForSection(STATE.selectedSpotId, secIdx);
+            const available = pool.filter(it => !isItemHiddenOrExcluded(it, secIdx));
+            const shuffled = [...available].sort(() => Math.random() - 0.5);
+
+            const picked = [];
+            const usedKeys = new Set();
+            for (const it of shuffled) {
+                if (picked.length >= 8) break;
+                const k = it.baseKey || it.id;
+                if (!usedKeys.has(k)) {
+                    picked.push(it);
+                    usedKeys.add(k);
+                }
+            }
+            for (const it of shuffled) {
+                if (picked.length >= 8) break;
+                if (!picked.some(p => p.id === it.id)) {
+                    picked.push(it);
+                }
+            }
+            STATE.randomBatches[secIdx] = picked;
+            if (notify) showToast('已隨機換上一批選項（8 項）！', 'success');
+        }
+
+        function shuffleRandomBatch() {
+            STATE.browseAllMode = false;
+            STATE.searchQuery = '';
+            document.getElementById('option-search-input').value = '';
+            generateRandomBatch(STATE.currentSection, true);
+            renderOptionsList();
+        }
+
+        function showAllOptionsMode() {
+            STATE.browseAllMode = true;
+            STATE.searchQuery = '';
+            STATE.currentPage = 1;
+            document.getElementById('option-search-input').value = '';
+            renderOptionsList();
+        }
+
+        function switchSection(secIdx) {
+            STATE.currentSection = secIdx;
+            STATE.browseAllMode = false;
+            STATE.currentPage = 1;
+            STATE.searchQuery = '';
+            document.getElementById('option-search-input').value = '';
+            if (!STATE.randomBatches[secIdx] || STATE.randomBatches[secIdx].length === 0) {
+                generateRandomBatch(secIdx, false);
+            }
+            refreshAll();
+        }
+
+        function goToNextUnfinishedSection() {
+            for (let off = 1; off <= 5; off++) {
+                const idx = (STATE.currentSection + off) % 5;
+                if (!STATE.selections[idx]) {
+                    switchSection(idx);
+                    return;
+                }
+            }
+            document.getElementById('print-worksheet-area').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function handleSearchOptions() {
+            STATE.searchQuery = document.getElementById('option-search-input').value.trim();
+            STATE.currentPage = 1;
+            renderOptionsList();
+        }
+
+        function selectOption(optionId, num, text, baseKey = '') {
+            if (!STATE.student.uid) {
+                showToast('請先填寫班別、學號與姓名！', 'error');
+                switchView('login');
+                return;
+            }
+            const secIdx = STATE.currentSection;
+
+            if (secIdx === 4) {
+                const lockInfo = STATE.lockedReflections[optionId];
+                if (!STATE.roomMeta.unlocked && lockInfo && lockInfo.uid !== STATE.student.uid) {
+                    showToast('此項感想剛被其他同學選走，請選另一項！', 'warning');
+                    renderOptionsList();
+                    return;
+                }
+            }
+
+            const prev = STATE.selections[secIdx];
+            if (prev && prev.id === optionId) return;
+
+            if (secIdx === 4) {
+                if (prev) releaseReflectionLock(prev.id);
+                const lockInfo = {
+                    optionId,
+                    spotId: STATE.selectedSpotId,
+                    uid: STATE.student.uid,
+                    className: STATE.student.className,
+                    seat: STATE.student.seat,
+                    studentName: STATE.student.name,
+                    timestamp: Date.now()
+                };
+                STATE.lockedReflections[optionId] = lockInfo;
+                emitRoomEvent({ type: 'LOCK_REFLECTION', optionId, lockInfo });
+            }
+
+            STATE.selections[secIdx] = { id: optionId, num, text, baseKey };
+
+            if (secIdx >= 1 && secIdx <= 3) {
+                for (let other = 1; other <= 3; other++) {
+                    if (other !== secIdx && STATE.randomBatches[other]) {
+                        STATE.randomBatches[other] = STATE.randomBatches[other].filter(
+                            x => x.id !== optionId && (!baseKey || x.baseKey !== baseKey)
+                        );
+                    }
+                }
+            }
+
+            refreshAll();
+            showToast(`已選取第 ${secIdx + 1} 段內容（#${num}）`, 'success');
+        }
+
+        function clearCurrentSectionSelection() {
+            const secIdx = STATE.currentSection;
+            const prev = STATE.selections[secIdx];
+            if (!prev) return;
+            STATE.selections[secIdx] = null;
+            if (secIdx === 4) releaseReflectionLock(prev.id);
+            refreshAll();
+            showToast('已取消本段選擇。', 'warning');
+        }
+
+        function releaseReflectionLock(optionId) {
+            if (!optionId) return;
+            const info = STATE.lockedReflections[optionId];
+            if (info && info.uid === STATE.student.uid) {
+                delete STATE.lockedReflections[optionId];
+                emitRoomEvent({ type: 'UNLOCK_REFLECTION', optionId });
+            }
+        }
+
+        /* ====================================================================
+           4. 畫面渲染、工作紙排版、提交與 A4 雙重保證列印
+           ==================================================================== */
+        function refreshAll() {
+            const banner = document.getElementById('unlock-banner');
+            const titleEl = document.getElementById('lock-mode-title');
+            const descEl = document.getElementById('lock-mode-desc');
+
+            if (STATE.roomMeta.unlocked) {
+                banner.style.background = '#ECFDF5';
+                banner.style.borderColor = '#34D399';
+                titleEl.style.color = '#065F46';
+                titleEl.textContent = '老師已解鎖全部末段感想！';
+                descEl.style.color = '#047857';
+                descEl.textContent = '現在可瀏覽全部 300 項末段精煉感想（標有「已有同學選用」亦可自由參考）。';
+            } else {
+                banner.style.background = '#FFFBEB';
+                banner.style.borderColor = '#FCD34D';
+                titleEl.style.color = '#92400E';
+                titleEl.textContent = '末段感想防撞題模式：開啟中';
+                descEl.style.color = '#78350F';
+                descEl.textContent = '第一至四段可自由挑選同地點子景點短句；末段感想只要有人選了即隱藏，直至老師解鎖。';
+            }
+
+            if (STATE.selectedSpotId) {
+                updateSectionTabs();
+                renderOptionsList();
+                renderWorksheetPreview();
+            }
+            if (STATE.view === 'teacher' && STATE.teacherAuthenticated && !STATE.isStudentLockedMode) {
+                renderTeacherDashboard();
+            }
+        }
+
+        function updateSectionTabs() {
+            let doneCount = 0;
+            for (let i = 0; i < 5; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                const st = document.getElementById(`tab-status-${i}`);
+                const has = !!STATE.selections[i];
+                if (has) doneCount++;
+
+                btn.className = 'sec-tab' + (STATE.currentSection === i ? ' active' : (has ? ' done' : ''));
+                st.textContent = has ? '✓' : '○';
+            }
+            document.getElementById('progress-count').textContent = `${doneCount} / 5 段`;
+        }
+
+        function renderOptionsList() {
+            const secIdx = STATE.currentSection;
+            const meta = SECTION_META[secIdx];
+            document.getElementById('current-section-title').textContent = meta.title;
+            document.getElementById('current-section-hint').textContent = meta.hint;
+
+            const currentSel = STATE.selections[secIdx];
+            const selBox = document.getElementById('current-selected-box');
+            const nextBtn = document.getElementById('btn-next-section');
+            if (currentSel) {
+                selBox.classList.remove('hidden');
+                document.getElementById('current-selected-id').textContent = currentSel.num;
+                document.getElementById('current-selected-text').textContent = currentSel.text;
+                nextBtn.textContent = STATE.selections.every(s => s !== null) ? '查看完整工作紙 ↓' : '前往下一段 →';
+            } else {
+                selBox.classList.add('hidden');
+            }
+
+            const fullPool = getPoolForSection(STATE.selectedSpotId, secIdx);
+            let hiddenOthers = 0;
+            const availablePool = [];
+
+            for (const item of fullPool) {
+                if (secIdx === 4 && !STATE.roomMeta.unlocked) {
+                    const lk = STATE.lockedReflections[item.id];
+                    if (lk && lk.uid !== STATE.student.uid) {
+                        hiddenOthers++;
+                        continue;
+                    }
+                }
+                if (!isItemHiddenOrExcluded(item, secIdx)) {
+                    availablePool.push(item);
+                }
+            }
+
+            document.getElementById('available-count').textContent = availablePool.length;
+            const hiddenWrap = document.getElementById('hidden-count-wrapper');
+            if (secIdx === 4 && !STATE.roomMeta.unlocked) {
+                hiddenWrap.classList.remove('hidden');
+                document.getElementById('hidden-count').textContent = hiddenOthers;
+            } else {
+                hiddenWrap.classList.add('hidden');
+            }
+
+            let displayItems = [];
+            const modeBadge = document.getElementById('view-mode-badge');
+            const pageInfo = document.getElementById('pagination-info-box');
+            const pageCtrl = document.getElementById('pagination-controls');
+
+            if (STATE.searchQuery) {
+                const q = STATE.searchQuery.toLowerCase();
+                const matched = availablePool.filter(it => it.text.toLowerCase().includes(q) || String(it.num) === q);
+                modeBadge.textContent = `搜尋結果：${matched.length} 項`;
+                pageInfo.classList.remove('hidden');
+                pageCtrl.classList.remove('hidden');
+                const totalPages = Math.max(1, Math.ceil(matched.length / STATE.pageSize));
+                if (STATE.currentPage > totalPages) STATE.currentPage = totalPages;
+                document.getElementById('page-current').textContent = STATE.currentPage;
+                document.getElementById('page-total').textContent = totalPages;
+                const start = (STATE.currentPage - 1) * STATE.pageSize;
+                displayItems = matched.slice(start, start + STATE.pageSize);
+                renderPagination(totalPages);
+            } else if (STATE.browseAllMode) {
+                modeBadge.textContent = '顯示模式：瀏覽全部列表';
+                pageInfo.classList.remove('hidden');
+                pageCtrl.classList.remove('hidden');
+                const totalPages = Math.max(1, Math.ceil(availablePool.length / STATE.pageSize));
+                if (STATE.currentPage > totalPages) STATE.currentPage = totalPages;
+                document.getElementById('page-current').textContent = STATE.currentPage;
+                document.getElementById('page-total').textContent = totalPages;
+                const start = (STATE.currentPage - 1) * STATE.pageSize;
+                displayItems = availablePool.slice(start, start + STATE.pageSize);
+                renderPagination(totalPages);
+            } else {
+                modeBadge.textContent = '顯示模式：隨機精選 8 項';
+                pageInfo.classList.add('hidden');
+                pageCtrl.classList.add('hidden');
+                let batch = (STATE.randomBatches[secIdx] || []).filter(it => !isItemHiddenOrExcluded(it, secIdx));
+                if (batch.length < 8 && availablePool.length > batch.length) {
+                    const existIds = new Set(batch.map(b => b.id));
+                    const extra = availablePool.filter(a => !existIds.has(a.id)).sort(() => Math.random() - 0.5);
+                    batch = [...batch, ...extra.slice(0, 8 - batch.length)];
+                    STATE.randomBatches[secIdx] = batch;
+                }
+                displayItems = batch;
+            }
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+
+            if (displayItems.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.style.cssText = 'grid-column:1/-1; padding:32px; text-align:center; background:#F9FAFB; border-radius:16px; color:#6B7280; font-weight:700;';
+                emptyDiv.textContent = '目前沒有可顯示項目，請按「隨機換一批」或「瀏覽全部列表」。';
+                grid.appendChild(emptyDiv);
+                return;
+            }
+
+            displayItems.forEach(item => {
+                const isMine = currentSel && currentSel.id === item.id;
+                const lockInfo = secIdx === 4 ? STATE.lockedReflections[item.id] : null;
+                const takenByOther = lockInfo && lockInfo.uid !== STATE.student.uid;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-card' + (isMine ? ' selected' : '');
+                btn.addEventListener('click', () => selectOption(item.id, item.num, item.text, item.baseKey || ''));
+
+                const topDiv = document.createElement('div');
+                topDiv.className = 'option-top';
+
+                const numSpan = document.createElement('span');
+                numSpan.className = 'num-tag';
+                numSpan.textContent = `#${item.num}`;
+
+                const rightBox = document.createElement('div');
+                rightBox.style.cssText = 'display:flex; align-items:center; gap:6px;';
+
+                if (takenByOther) {
+                    const takenSpan = document.createElement('span');
+                    takenSpan.style.cssText = 'font-size:11px; font-weight:800; background:#E0E7FF; color:#3730A3; padding:2px 8px; border-radius:999px;';
+                    takenSpan.textContent = `已有同學選用 (${lockInfo.className} ${lockInfo.studentName})`;
+                    rightBox.appendChild(takenSpan);
+                }
+
+                const actSpan = document.createElement('span');
+                actSpan.style.cssText = `font-size:12px; font-weight:800; color:${isMine ? '#059669' : '#9CA3AF'};`;
+                actSpan.textContent = isMine ? '✓ 已選擇' : '點擊選取';
+                rightBox.appendChild(actSpan);
+
+                topDiv.appendChild(numSpan);
+                topDiv.appendChild(rightBox);
+
+                const p = document.createElement('p');
+                p.className = 'option-text';
+                p.textContent = item.text;
+
+                btn.appendChild(topDiv);
+                btn.appendChild(p);
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderPagination(totalPages) {
+            document.getElementById('btn-prev-page').disabled = STATE.currentPage <= 1;
+            document.getElementById('btn-next-page').disabled = STATE.currentPage >= totalPages;
+            const wrap = document.getElementById('pagination-numbers');
+            wrap.innerHTML = '';
+
+            const set = new Set([1, totalPages, STATE.currentPage, STATE.currentPage - 1, STATE.currentPage + 1]);
+            const pages = Array.from(set).filter(p => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+            let prev = 0;
+
+            for (const p of pages) {
+                if (prev && p - prev > 1) {
+                    const dots = document.createElement('span');
+                    dots.style.cssText = 'padding:0 4px; color:#9CA3AF;';
+                    dots.textContent = '...';
+                    wrap.appendChild(dots);
+                }
+                const pageBtn = document.createElement('button');
+                pageBtn.type = 'button';
+                pageBtn.className = `btn btn-sm ${p === STATE.currentPage ? 'btn-primary' : 'btn-secondary'}`;
+                pageBtn.textContent = String(p);
+                pageBtn.addEventListener('click', () => goToPage(p));
+                wrap.appendChild(pageBtn);
+                prev = p;
+            }
+        }
+
+        function changePage(d) {
+            STATE.currentPage += d;
+            renderOptionsList();
+        }
+
+        function goToPage(p) {
+            STATE.currentPage = p;
+            renderOptionsList();
+        }
+
+        function renderWorksheetPreview() {
+            let charCount = 0;
+            const paragraphs = [];
+            const labels = ['【首段】', '【第二段（景點一）】', '【第三段（景點二）】', '【第四段（景點三）】', '【末段（感想）】'];
+
+            for (let i = 0; i < 5; i++) {
+                const box = document.getElementById(`ws-sec-${i}`);
+                const sel = STATE.selections[i];
+                box.innerHTML = '';
+                if (sel) {
+                    const tag = document.createElement('span');
+                    tag.className = 'num-tag';
+                    tag.style.marginRight = '6px';
+                    tag.textContent = `#${sel.num}`;
+                    box.appendChild(tag);
+                    box.appendChild(document.createTextNode(sel.text));
+
+                    charCount += sel.text.replace(/\s+/g, '').length;
+                    const line = i < 4 ? `${labels[i]}${sel.text}` : sel.text;
+                    paragraphs.push(`\u3000\u3000${line}`);
+                } else {
+                    const emptySpan = document.createElement('span');
+                    emptySpan.style.cssText = 'color:#9CA3AF; font-style:italic;';
+                    emptySpan.textContent = `（點擊此處選取第 ${i + 1} 段內容）`;
+                    box.appendChild(emptySpan);
+                }
+            }
+
+            document.getElementById('total-word-count').textContent = charCount;
+            const st = document.getElementById('word-count-status');
+            if (paragraphs.length === 5) {
+                st.style.color = '#059669';
+                st.textContent = '✓ 已完成五段構思大綱與精煉感想！';
+            } else {
+                st.style.color = '#D97706';
+                st.textContent = `尚欠 ${5 - paragraphs.length} 段未選取（請選齊五段）`;
+            }
+
+            const preview = document.getElementById('full-essay-preview');
+            preview.innerHTML = '';
+            if (paragraphs.length > 0) {
+                const titleDiv = document.createElement('div');
+                titleDiv.style.cssText = 'text-align:center; font-weight:900; font-size:19px; margin-bottom:10px;';
+                titleDiv.textContent = '《遊觀塘》構思大綱與感想';
+                preview.appendChild(titleDiv);
+
+                paragraphs.forEach(pText => {
+                    const pEl = document.createElement('p');
+                    pEl.className = 'essay-paragraph';
+                    pEl.textContent = pText;
+                    preview.appendChild(pEl);
+                });
+            } else {
+                const pEl = document.createElement('p');
+                pEl.style.cssText = 'color:#9CA3AF; font-size:14px; margin:0;';
+                pEl.textContent = '請先挑選五段內容，系統將自動為你排版預覽...';
+                preview.appendChild(pEl);
+            }
+        }
+
+        function buildFullEssayText() {
+            const labels = ['【首段】', '【第二段（景點一）】', '【第三段（景點二）】', '【第四段（景點三）】', '【末段（感想）】'];
+            const lines = [];
+            for (let i = 0; i < 5; i++) {
+                if (STATE.selections[i]) {
+                    const line = i < 4 ? `${labels[i]}${STATE.selections[i].text}` : STATE.selections[i].text;
+                    lines.push(`\u3000\u3000${line}`);
+                }
+            }
+            return lines.join('\n');
+        }
+
+        function copyFullEssay() {
+            const txt = buildFullEssayText();
+            if (!txt) {
+                showToast('請先選取至少一段內容再複製！', 'warning');
+                return;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = `《遊觀塘》構思大綱與感想\n${txt}`;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製全部內容（含每段兩格全形縮排）！', 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動選取文字。', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function printWorksheet() {
+            if (!STATE.selectedSpotId) {
+                showToast('請先選擇一個觀塘景點再列印工作紙！', 'warning');
+                return;
+            }
+
+            renderWorksheetPreview();
+
+            const spot = SPOTS_DATA.find(s => s.id === STATE.selectedSpotId);
+            const className = (STATE.student && STATE.student.className) ? STATE.student.className : '______';
+            const seat = (STATE.student && STATE.student.seat) ? STATE.student.seat : '____';
+            const studentName = (STATE.student && STATE.student.name) ? STATE.student.name : '____________';
+            const spotName = spot ? spot.name : '____________';
+            const wordCount = document.getElementById('total-word-count')?.textContent || '0';
+            const dateStr = new Date().toLocaleDateString('zh-HK');
+
+            const escapeHtml = (str) => String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+
+            const secTitles = [
+                '1. 首段（時間、地點、同遊人物）',
+                '2. 第二段（景點一 — 步移法見聞）',
+                '3. 第三段（景點二 — 步移法見聞）',
+                '4. 第四段（景點三 — 步移法見聞）',
+                '5. 末段／第五段（難忘精煉感想）'
+            ];
+
+            const sectionBoxesHtml = secTitles.map((title, idx) => {
+                const sel = STATE.selections[idx];
+                const contentHtml = sel
+                    ? `<div class="sec-content"><span class="tag">#${sel.num}</span> ${escapeHtml(sel.text)}</div>`
+                    : `<div class="sec-blank">（尚未選取，可在此手寫補充大綱）<br><br></div>`;
+                return `
+                    <div class="sec-box ${idx === 4 ? 'dashed' : ''}">
+                        <div class="sec-title">${escapeHtml(title)}</div>
+                        ${contentHtml}
+                    </div>
+                `;
+            }).join('');
+
+            const labels = ['【首段】', '【第二段（景點一）】', '【第三段（景點二）】', '【第四段（景點三）】', '【末段（感想）】'];
+            const essayLines = [];
+            for (let i = 0; i < 5; i++) {
+                if (STATE.selections[i]) {
+                    const line = i < 4 ? `${labels[i]}${STATE.selections[i].text}` : STATE.selections[i].text;
+                    essayLines.push(`<p class="essay-p">\u3000\u3000${escapeHtml(line)}</p>`);
+                }
+            }
+            const essayPreviewHtml = essayLines.length > 0
+                ? essayLines.join('')
+                : `<p style="color:#6B7280; font-size:13px; margin:0;">（尚未選取段落內容，請於上方格子填寫大綱）</p>`;
+
+            const printDocHtml = `<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <title>《遊觀塘》寫作構思工作紙 - ${escapeHtml(className)} (${escapeHtml(seat)}) ${escapeHtml(studentName)}</title>
+    <style>
+        @page { size: A4 portrait; margin: 14mm; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            color: #111827;
+            background: #F3F4F6;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        .action-bar {
+            background: #064E3B;
+            color: #FFFFFF;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .action-bar button {
+            border: none;
+            border-radius: 8px;
+            padding: 9px 18px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-print-now { background: #FCD34D; color: #064E3B; }
+        .btn-close-win { background: rgba(255,255,255,0.2); color: #FFFFFF; }
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 16px auto;
+            background: #FFFFFF;
+            padding: 14mm;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border: 1px solid #D1D5DB;
+        }
+        .ws-header { border-bottom: 2.5px solid #111827; padding-bottom: 10px; margin-bottom: 12px; }
+        .ws-title { margin: 0; font-size: 21px; font-weight: 900; text-align: center; letter-spacing: 0.05em; }
+        .ws-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14px; font-weight: 800; }
+        .ws-meta span u { text-decoration: none; border-bottom: 1.5px solid #111827; padding: 0 8px; }
+        .ws-topic-box { border: 1.5px solid #374151; border-radius: 6px; padding: 7px 12px; font-size: 14px; font-weight: 800; margin-bottom: 12px; background: #F9FAFB; }
+        .sec-box { border: 1.5px solid #374151; border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; page-break-inside: avoid; }
+        .sec-box.dashed { border-style: dashed; }
+        .sec-title { font-size: 13px; font-weight: 900; color: #065F46; margin-bottom: 4px; }
+        .sec-content { font-size: 14px; font-weight: 700; color: #111827; }
+        .sec-blank { font-size: 12px; color: #9CA3AF; min-height: 28px; }
+        .tag { display: inline-block; background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; font-size: 11px; font-weight: 900; padding: 0 6px; border-radius: 4px; margin-right: 4px; }
+        .essay-box { border: 1.5px solid #111827; border-radius: 8px; padding: 12px 14px; margin-top: 12px; page-break-inside: avoid; }
+        .essay-box-title { font-size: 14px; font-weight: 900; margin: 0 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #D1D5DB; display: flex; justify-content: space-between; }
+        .essay-p { margin: 0 0 6px 0; font-size: 14.5px; line-height: 1.85; color: #111827; }
+        .teacher-comment-box { border: 1.5px solid #374151; border-radius: 8px; padding: 10px 12px; margin-top: 12px; min-height: 62px; font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        @media print {
+            body { background: #FFFFFF !important; }
+            .action-bar { display: none !important; }
+            .a4-sheet { width: 100% !important; min-height: auto !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="action-bar">
+        <div style="font-size:14px; font-weight:800;">A4 工作紙列印預覽（如未自動彈出列印對話框，請點擊右側按鈕）</div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-print-now" onclick="window.print()">立即列印 / 儲存 PDF</button>
+            <button type="button" class="btn-close-win" onclick="window.close()">關閉視窗</button>
+        </div>
+    </div>
+
+    <div class="a4-sheet">
+        <div class="ws-header">
+            <h1 class="ws-title">構思：寫作篇章：《遊觀塘》（不少於 200 字）</h1>
+            <div class="ws-meta">
+                <span>班別：<u>${escapeHtml(className)}</u></span>
+                <span>學號：<u>${escapeHtml(seat)}</u></span>
+                <span>姓名：<u>${escapeHtml(studentName)}</u></span>
+                <span>遊覽地點：<u>${escapeHtml(spotName)}</u></span>
+                <span>日期：<u>${escapeHtml(dateStr)}</u></span>
+            </div>
+        </div>
+
+        <div class="ws-topic-box">
+            (一) 審題：這是一篇 <span style="border-bottom:1.5px solid #059669; color:#059669; padding:0 10px;">遊記</span>。（運用「步移法」按遊覽次序記述景物與難忘感受）
+        </div>
+
+        <div style="font-size:14px; font-weight:900; margin-bottom:6px;">(二) 整理材料大綱：</div>
+        ${sectionBoxesHtml}
+
+        <div class="essay-box">
+            <div class="essay-box-title">
+                <span>(三) 《遊觀塘》全文構思大綱與精煉感想</span>
+                <span>大綱字數：${escapeHtml(wordCount)} 字</span>
+            </div>
+            ${essayPreviewHtml}
+        </div>
+
+        <div class="teacher-comment-box">
+            <span>老師評語：</span>
+            <span style="align-self:flex-end; color:#4B5563;">等級／分數：____________　　批改日期：____________</span>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            setTimeout(function() {
+                try {
+                    window.focus();
+                    window.print();
+                } catch (e) {}
+            }, 300);
+        };
+    <\/script>
+</body>
+</html>`;
+
+            let printWin = null;
+            try {
+                printWin = window.open('', '_blank', 'width=900,height=950,scrollbars=yes');
+            } catch (e) {
+                printWin = null;
+            }
+
+            if (printWin && !printWin.closed) {
+                try {
+                    printWin.document.open();
+                    printWin.document.write(printDocHtml);
+                    printWin.document.close();
+                    showToast('已開啟 A4 專用列印預覽視窗！', 'success');
+                    return;
+                } catch (err) {
+                    try { printWin.close(); } catch (e) {}
+                }
+            }
+
+            showToast('瀏覽器已限制彈出視窗，正在啟動本頁直接列印...', 'info');
+            setTimeout(() => {
+                try { window.print(); } catch (e) {}
+            }, 250);
+        }
+
+        function submitStudentWork() {
+            if (!STATE.student.uid) {
+                showToast('請先填寫學生資料！', 'error');
+                switchView('login');
+                return;
+            }
+            if (!STATE.selectedSpotId) {
+                showToast('請先選擇一個觀塘景點！', 'warning');
+                return;
+            }
+            const missing = [];
+            for (let i = 0; i < 5; i++) {
+                if (!STATE.selections[i]) missing.push(`第 ${i + 1} 段`);
+            }
+            if (missing.length > 0) {
+                showToast(`尚欠 ${missing.join('、')} 未選取，請選齊五段後再上傳！`, 'warning');
+                return;
+            }
+
+            const spot = SPOTS_DATA.find(s => s.id === STATE.selectedSpotId);
+            const fullEssay = buildFullEssayText();
+            const wordCount = Number(document.getElementById('total-word-count').textContent) || 0;
+            const nowStr = new Date().toLocaleString('zh-HK', { hour12: false });
+
+            const submissionObj = {
+                studentKey: STATE.student.uid,
+                className: STATE.student.className,
+                seat: STATE.student.seat,
+                studentName: STATE.student.name,
+                spotId: spot.id,
+                spotName: spot.name,
+                selections: STATE.selections.map(s => ({ id: s.id, num: s.num, text: s.text })),
+                fullEssay,
+                wordCount,
+                submittedAt: nowStr
+            };
+
+            STATE.submissions[STATE.student.uid] = submissionObj;
+            emitRoomEvent({ type: 'SUBMIT_WORK', submission: submissionObj });
+
+            document.getElementById('submit-receipt-banner').classList.remove('hidden');
+            document.getElementById('submit-receipt-time').textContent = `提交時間：${nowStr} ｜ 景點：${spot.name}`;
+            showToast('已成功上傳答案給老師！', 'success');
+        }
+
+        /* ====================================================================
+           5. 教師控制台、師生視角切換與密碼即時更新
+           ==================================================================== */
+        function getActiveTeacherPassword() {
+            let stored = null;
+            const raw = SafeStorage.getItem(TEACHER_PWD_STORAGE_KEY);
+            if (raw && raw.trim().length > 0) {
+                stored = raw.trim();
+            }
+
+            const metaPwd = STATE.roomMeta && STATE.roomMeta.teacherPassword && String(STATE.roomMeta.teacherPassword).trim().length > 0
+                ? String(STATE.roomMeta.teacherPassword).trim()
+                : null;
+
+            const resolved = stored || metaPwd || '1234';
+            if (stored && STATE.roomMeta.teacherPassword !== stored) {
+                STATE.roomMeta.teacherPassword = stored;
+            }
+            return resolved;
+        }
+
+        function openTeacherAuthModal() {
+            if (STATE.isStudentLockedMode) return;
+            loadLocalRoomState(STATE.roomCode);
+
+            if (STATE.teacherAuthenticated) {
+                switchView('teacher');
+                return;
+            }
+            const activePwd = getActiveTeacherPassword();
+            document.getElementById('teacher-auth-hint').textContent =
+                activePwd === '1234'
+                    ? '請輸入教師管理密碼（目前為預設密碼：1234）'
+                    : '請輸入教師管理密碼（已啟用老師自訂新密碼）';
+            document.getElementById('teacher-password-input').value = '';
+            openModal('modal-teacher-auth');
+            setTimeout(() => document.getElementById('teacher-password-input').focus(), 80);
+        }
+
+        function verifyTeacherPassword(e) {
+            e.preventDefault();
+            if (STATE.isStudentLockedMode) return;
+            loadLocalRoomState(STATE.roomCode);
+            const inputPwd = document.getElementById('teacher-password-input').value.trim();
+            const activePwd = getActiveTeacherPassword();
+
+            if (inputPwd === activePwd) {
+                STATE.teacherAuthenticated = true;
+                closeModal('modal-teacher-auth');
+                switchView('teacher');
+                showToast('密碼驗證成功，已進入教師控制台！', 'success');
+            } else {
+                showToast('密碼錯誤，請輸入最新設定的教師密碼！', 'error');
+                document.getElementById('teacher-password-input').select();
+            }
+        }
+
+        function handleChangeTeacherPassword(e) {
+            e.preventDefault();
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            const p1 = document.getElementById('new-teacher-pwd').value.trim();
+            const p2 = document.getElementById('confirm-teacher-pwd').value.trim();
+
+            if (p1.length < 4) {
+                showToast('新密碼至少需要 4 個字元！', 'warning');
+                return;
+            }
+            if (p1 !== p2) {
+                showToast('兩次輸入的新密碼不一致！', 'error');
+                return;
+            }
+
+            SafeStorage.setItem(TEACHER_PWD_STORAGE_KEY, p1);
+            STATE.roomMeta.teacherPassword = p1;
+            emitRoomEvent({
+                type: 'UPDATE_TEACHER_PASSWORD',
+                teacherPassword: p1
+            });
+
+            document.getElementById('new-teacher-pwd').value = '';
+            document.getElementById('confirm-teacher-pwd').value = '';
+            refreshAll();
+            showToast('教師密碼已更新並立即生效！舊密碼已失效。', 'success');
+        }
+
+        function resetTeacherPasswordToDefault() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            SafeStorage.removeItem(TEACHER_PWD_STORAGE_KEY);
+            STATE.roomMeta.teacherPassword = null;
+            emitRoomEvent({
+                type: 'UPDATE_TEACHER_PASSWORD',
+                teacherPassword: null
+            });
+
+            document.getElementById('new-teacher-pwd').value = '';
+            document.getElementById('confirm-teacher-pwd').value = '';
+            refreshAll();
+            showToast('教師密碼已重設為預設值（1234）！', 'info');
+        }
+
+        function teacherPreviewStudentPage() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            if (!STATE.student.uid) {
+                STATE.student = { className: '示範', seat: '00', name: '老師示範', uid: '示範_00_老師示範' };
+                document.getElementById('student-badge').classList.remove('hidden');
+                document.getElementById('student-badge-text').textContent = '示範 (00) 老師示範';
+                document.getElementById('ws-class').textContent = '示範';
+                document.getElementById('ws-seat').textContent = '00';
+                document.getElementById('ws-name').textContent = '老師示範';
+            }
+            switchView('student');
+            showToast('已切換至學生作答頁面（示範模式），隨時可按頂部按鈕返回控制台。', 'info');
+        }
+
+        function returnToTeacherConsole() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            switchView('teacher');
+        }
+
+        function logoutTeacherConsole() {
+            STATE.teacherAuthenticated = false;
+            switchView('login');
+            showToast('已安全登出教師控制台。', 'info');
+        }
+
+        function toggleTeacherUnlock() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            STATE.roomMeta.unlocked = !STATE.roomMeta.unlocked;
+            emitRoomEvent({ type: 'SET_UNLOCK', unlocked: STATE.roomMeta.unlocked });
+            refreshAll();
+            showToast(
+                STATE.roomMeta.unlocked ? '已解鎖所有隱藏的末段感想！' : '已恢復「隱藏已選末段感想」模式。',
+                'info'
+            );
+        }
+
+        function openResetConfirmModal() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            document.getElementById('reset-room-label').textContent = STATE.roomCode;
+            openModal('modal-reset-confirm');
+        }
+
+        function executeTeacherReset() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            closeModal('modal-reset-confirm');
+            const nextVer = (STATE.roomMeta.resetVersion || 1) + 1;
+            const currentCustomPwd = getActiveTeacherPassword() !== '1234' ? getActiveTeacherPassword() : null;
+
+            STATE.roomMeta = {
+                unlocked: false,
+                resetVersion: nextVer,
+                teacherPassword: currentCustomPwd
+            };
+            STATE.lockedReflections = {};
+            STATE.submissions = {};
+            STATE.selections = [null, null, null, null, null];
+            STATE.randomBatches = [null, null, null, null, null];
+
+            emitRoomEvent({ type: 'RESET_ACTIVITY', resetVersion: nextVer });
+            refreshAll();
+            showToast(`房間 ${STATE.roomCode} 活動已重設（教師密碼已保留）！`, 'success');
+        }
+
+        function deleteSubmission(key) {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            delete STATE.submissions[key];
+            emitRoomEvent({ type: 'DELETE_SUBMISSION', studentKey: key });
+            refreshAll();
+            showToast('已刪除該筆學生答案。', 'info');
+        }
+
+        function renderTeacherDashboard() {
+            const lockedCount = Object.keys(STATE.lockedReflections).length;
+            const subs = Object.values(STATE.submissions);
+
+            document.getElementById('stat-locked-count').textContent = lockedCount;
+            document.getElementById('stat-submitted-count').textContent = subs.length;
+
+            const badge = document.getElementById('teacher-pwd-status-badge');
+            const activePwd = getActiveTeacherPassword();
+            if (activePwd !== '1234') {
+                badge.textContent = '已啟用自訂新密碼';
+                badge.style.background = '#065F46';
+                badge.style.color = '#A7F3D0';
+            } else {
+                badge.textContent = '目前使用預設密碼 (1234)';
+                badge.style.background = '#334155';
+                badge.style.color = '#E2E8F0';
+            }
+
+            const unlockBtnText = document.getElementById('btn-teacher-unlock-text');
+            const unlockStat = document.getElementById('stat-unlock-status');
+            if (STATE.roomMeta.unlocked) {
+                unlockBtnText.textContent = '恢復隱藏已選感想';
+                unlockStat.textContent = '已全部解鎖開放';
+                unlockStat.style.color = '#34D399';
+            } else {
+                unlockBtnText.textContent = '解鎖所有隱藏感想';
+                unlockStat.textContent = '已選感想隱藏中';
+                unlockStat.style.color = '#F87171';
+            }
+
+            if (subs.length > 0) {
+                const counts = {};
+                subs.forEach(s => { counts[s.spotName] = (counts[s.spotName] || 0) + 1; });
+                const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+                document.getElementById('stat-popular-spot').textContent = `${top[0]} (${top[1]}人)`;
+            } else {
+                document.getElementById('stat-popular-spot').textContent = '尚無資料';
+            }
+
+            renderTeacherSubmissions();
+        }
+
+        function renderTeacherSubmissions() {
+            const filterEl = document.getElementById('teacher-filter-input');
+            const q = (filterEl ? filterEl.value : '').trim().toLowerCase();
+            const listEl = document.getElementById('teacher-submissions-list');
+            listEl.innerHTML = '';
+
+            const items = Object.values(STATE.submissions)
+                .filter(s => !q || s.className.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q) || s.spotName.toLowerCase().includes(q))
+                .sort((a, b) => `${a.className}${a.seat}`.localeCompare(`${b.className}${b.seat}`));
+
+            if (items.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.style.cssText = 'grid-column:1/-1; padding:36px; text-align:center; background:#F9FAFB; border-radius:16px; color:#6B7280; font-weight:700;';
+                emptyDiv.textContent = '目前尚未有學生上傳答案';
+                listEl.appendChild(emptyDiv);
+                return;
+            }
+
+            items.forEach(sub => {
+                const card = document.createElement('div');
+                card.className = 'sub-card';
+
+                const topPart = document.createElement('div');
+
+                const headerRow = document.createElement('div');
+                headerRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px;';
+
+                const nameDiv = document.createElement('div');
+                nameDiv.style.cssText = 'font-weight:900; font-size:17px;';
+                nameDiv.textContent = `${sub.className} (${sub.seat}) ${sub.studentName}`;
+
+                const timeSpan = document.createElement('span');
+                timeSpan.style.cssText = 'font-size:12px; color:#6B7280;';
+                timeSpan.textContent = sub.submittedAt;
+
+                headerRow.appendChild(nameDiv);
+                headerRow.appendChild(timeSpan);
+
+                const tagsRow = document.createElement('div');
+                tagsRow.style.cssText = 'margin-top:6px; display:flex; flex-wrap:wrap; gap:6px;';
+
+                const spotTag = document.createElement('span');
+                spotTag.style.cssText = 'background:#ECFDF5; color:#065F46; font-size:12px; font-weight:800; padding:2px 10px; border-radius:999px;';
+                spotTag.textContent = sub.spotName;
+
+                const wcTag = document.createElement('span');
+                wcTag.style.cssText = 'background:#FEF3C7; color:#92400E; font-size:12px; font-weight:800; padding:2px 10px; border-radius:999px;';
+                wcTag.textContent = `${sub.wordCount} 字`;
+
+                tagsRow.appendChild(spotTag);
+                tagsRow.appendChild(wcTag);
+
+                const essayDiv = document.createElement('div');
+                essayDiv.style.cssText = 'margin-top:10px; background:#F9FAFB; border-radius:12px; padding:10px; font-size:12px; color:#374151; white-space:pre-line;';
+                essayDiv.textContent = sub.fullEssay;
+
+                topPart.appendChild(headerRow);
+                topPart.appendChild(tagsRow);
+                topPart.appendChild(essayDiv);
+
+                const actionRow = document.createElement('div');
+                actionRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid #F3F4F6;';
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-danger btn-sm';
+                delBtn.textContent = '刪除';
+                delBtn.addEventListener('click', () => deleteSubmission(sub.studentKey));
+
+                const viewBtn = document.createElement('button');
+                viewBtn.type = 'button';
+                viewBtn.className = 'btn btn-primary btn-sm';
+                viewBtn.textContent = '查看完整答案';
+                viewBtn.addEventListener('click', () => viewSubmissionDetail(sub.studentKey));
+
+                actionRow.appendChild(delBtn);
+                actionRow.appendChild(viewBtn);
+
+                card.appendChild(topPart);
+                card.appendChild(actionRow);
+                listEl.appendChild(card);
+            });
+        }
+
+        function viewSubmissionDetail(key) {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            const sub = STATE.submissions[key];
+            if (!sub) return;
+            document.getElementById('sub-modal-spot').textContent = sub.spotName;
+            document.getElementById('sub-modal-student').textContent = `${sub.className} 班 (${sub.seat} 號) — ${sub.studentName}`;
+            document.getElementById('sub-modal-meta').textContent = `上傳時間：${sub.submittedAt} ｜ 大綱字數：${sub.wordCount} 字`;
+
+            const essayBox = document.getElementById('sub-modal-essay');
+            essayBox.innerHTML = '';
+            sub.fullEssay.split('\n').forEach(line => {
+                const p = document.createElement('p');
+                p.className = 'essay-paragraph';
+                p.textContent = line;
+                essayBox.appendChild(p);
+            });
+
+            const secNames = ['1. 首段', '2. 第二段', '3. 第三段', '4. 第四段', '5. 末段感想'];
+            const idsBox = document.getElementById('sub-modal-ids');
+            idsBox.innerHTML = '';
+            sub.selections.forEach((s, idx) => {
+                const div = document.createElement('div');
+                const strong = document.createElement('strong');
+                strong.textContent = `${secNames[idx]}：`;
+                div.appendChild(strong);
+                div.appendChild(document.createTextNode(`編號 #${s.num}`));
+                idsBox.appendChild(div);
+            });
+
+            openModal('modal-view-submission');
+        }
+
+        function exportSubmissionsCSV() {
+            if (!STATE.teacherAuthenticated || STATE.isStudentLockedMode) return;
+            const subs = Object.values(STATE.submissions);
+            if (subs.length === 0) {
+                showToast('目前沒有學生答案可匯出！', 'warning');
+                return;
+            }
+            const headers = ['班別', '學號', '姓名', '景點', '字數', '上傳時間', '首段編號', '第二段編號', '第三段編號', '第四段編號', '末段編號', '完整內容'];
+            const rows = subs.map(s => [
+                s.className, s.seat, s.studentName, s.spotName, s.wordCount, s.submittedAt,
+                s.selections[0]?.num || '', s.selections[1]?.num || '', s.selections[2]?.num || '',
+                s.selections[3]?.num || '', s.selections[4]?.num || '',
+                `"${s.fullEssay.replace(/"/g, '""')}"`
+            ]);
+            const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `遊觀塘_學生答案_${STATE.roomCode}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已匯出全班 CSV 檔案！', 'success');
+        }
+
+        function downloadHtmlFile() {
+            if (STATE.isStudentLockedMode) return;
+            try {
+                const clone = document.documentElement.cloneNode(true);
+                const clearIds = [
+                    'spots-grid', 'options-grid', 'pagination-numbers',
+                    'teacher-submissions-list', 'toast-container', 'sub-modal-essay', 'sub-modal-ids'
+                ];
+                clearIds.forEach(id => {
+                    const el = clone.querySelector('#' + id);
+                    if (el) el.innerHTML = '';
+                });
+                const wsPreview = clone.querySelector('#full-essay-preview');
+                if (wsPreview) {
+                    wsPreview.innerHTML = '<p style="color:#9CA3AF; font-size:14px; margin:0;">請先挑選五段內容，系統將自動為你排版預覽...</p>';
+                }
+                const loginSec = clone.querySelector('#view-login');
+                const studentSec = clone.querySelector('#view-student');
+                const teacherSec = clone.querySelector('#view-teacher');
+                const matWork = clone.querySelector('#material-workspace');
+                const demoBar = clone.querySelector('#teacher-demo-banner');
+                const rolePill = clone.querySelector('#role-badge-pill');
+                const stuBadge = clone.querySelector('#student-badge');
+                if (loginSec) loginSec.classList.remove('hidden');
+                if (studentSec) studentSec.classList.add('hidden');
+                if (teacherSec) teacherSec.classList.add('hidden');
+                if (matWork) matWork.classList.add('hidden');
+                if (demoBar) demoBar.classList.add('hidden');
+                if (rolePill) rolePill.classList.add('hidden');
+                if (stuBadge) stuBadge.classList.add('hidden');
+
+                clone.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+
+                const content = '<!DOCTYPE html>\n' + clone.outerHTML;
+                const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'index.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('已下載乾淨完整的 index.html，可直接上傳至 GitHub！', 'success');
+            } catch (e) {
+                showToast('下載失敗，請稍後再試。', 'error');
+            }
+        }
+
+        /* ====================================================================
+           6. 純離線標準 ISO/IEC 18004 QR Code 編碼與 Canvas 繪製器
+           ==================================================================== */
+        const QR_ENCODER = (() => {
+            const EXP = new Uint8Array(512);
+            const LOG = new Uint8Array(256);
+            let x = 1;
+            for (let i = 0; i < 255; i++) {
+                EXP[i] = x;
+                LOG[x] = i;
+                x <<= 1;
+                if (x & 0x100) x ^= 0x11d;
+            }
+            for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+            function gfMul(a, b) {
+                if (a === 0 || b === 0) return 0;
+                return EXP[LOG[a] + LOG[b]];
+            }
+
+            function rsGeneratorPoly(ecLen) {
+                let poly = [1];
+                for (let i = 0; i < ecLen; i++) {
+                    const next = new Array(poly.length + 1).fill(0);
+                    const factor = EXP[i];
+                    for (let j = 0; j < poly.length; j++) {
+                        next[j] ^= poly[j];
+                        next[j + 1] ^= gfMul(poly[j], factor);
+                    }
+                    poly = next;
+                }
+                return poly;
+            }
+
+            function rsEncode(data, ecLen) {
+                const gen = rsGeneratorPoly(ecLen);
+                const res = new Array(data.length + ecLen).fill(0);
+                for (let i = 0; i < data.length; i++) res[i] = data[i];
+                for (let i = 0; i < data.length; i++) {
+                    const coef = res[i];
+                    if (coef !== 0) {
+                        for (let j = 0; j < gen.length; j++) {
+                            res[i + j] ^= gfMul(gen[j], coef);
+                        }
+                    }
+                }
+                return res.slice(data.length);
+            }
+
+            const VERSIONS = [
+                null,
+                [19, 7, 1, []],
+                [34, 10, 1, [6, 18]],
+                [55, 15, 1, [6, 22]],
+                [80, 20, 1, [6, 26]],
+                [108, 26, 1, [6, 30]],
+                [136, 18, 2, [6, 34]],
+                [156, 20, 2, [6, 22, 38]],
+                [194, 24, 2, [6, 24, 42]],
+                [232, 30, 2, [6, 26, 46]],
+                [274, 18, 4, [6, 28, 50]]
+            ];
+
+            function encode(text) {
+                const bytes = Array.from(new TextEncoder().encode(text));
+                let ver = 1;
+                while (ver <= 10 && bytes.length + (ver >= 10 ? 3 : 2) > VERSIONS[ver][0]) {
+                    ver++;
+                }
+                if (ver > 10) ver = 10;
+
+                const [totalData, ecPerBlock, numBlocks, alignCenters] = VERSIONS[ver];
+                const size = ver * 4 + 17;
+
+                const bits = [];
+                const pushBits = (val, len) => {
+                    for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+                };
+                pushBits(0b0100, 4);
+                pushBits(bytes.length, ver >= 10 ? 16 : 8);
+                bytes.forEach(b => pushBits(b, 8));
+                pushBits(0, Math.min(4, totalData * 8 - bits.length));
+                while (bits.length % 8 !== 0) bits.push(0);
+
+                const dataCodewords = [];
+                for (let i = 0; i < bits.length; i += 8) {
+                    let byte = 0;
+                    for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+                    dataCodewords.push(byte);
+                }
+                const pads = [0xec, 0x11];
+                let pIdx = 0;
+                while (dataCodewords.length < totalData) {
+                    dataCodewords.push(pads[pIdx % 2]);
+                    pIdx++;
+                }
+
+                const blockSize = Math.floor(totalData / numBlocks);
+                const extraBlocks = totalData % numBlocks;
+                const dataBlocks = [];
+                const ecBlocks = [];
+                let offset = 0;
+                for (let b = 0; b < numBlocks; b++) {
+                    const len = blockSize + (b >= numBlocks - extraBlocks ? 1 : 0);
+                    const slice = dataCodewords.slice(offset, offset + len);
+                    offset += len;
+                    dataBlocks.push(slice);
+                    ecBlocks.push(rsEncode(slice, ecPerBlock));
+                }
+
+                const finalCodewords = [];
+                const maxDataLen = Math.max(...dataBlocks.map(b => b.length));
+                for (let i = 0; i < maxDataLen; i++) {
+                    for (let b = 0; b < numBlocks; b++) {
+                        if (i < dataBlocks[b].length) finalCodewords.push(dataBlocks[b][i]);
+                    }
+                }
+                for (let i = 0; i < ecPerBlock; i++) {
+                    for (let b = 0; b < numBlocks; b++) {
+                        finalCodewords.push(ecBlocks[b][i]);
+                    }
+                }
+
+                const modules = Array.from({ length: size }, () => new Int8Array(size));
+                const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+                const setFunc = (r, c, dark) => {
+                    if (r < 0 || r >= size || c < 0 || c >= size) return;
+                    modules[r][c] = dark ? 1 : -1;
+                    isFunc[r][c] = 1;
+                };
+
+                const drawFinder = (r0, c0) => {
+                    for (let dr = -1; dr <= 7; dr++) {
+                        for (let dc = -1; dc <= 7; dc++) {
+                            const dark = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+                                (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+                            setFunc(r0 + dr, c0 + dc, dark);
+                        }
+                    }
+                };
+                drawFinder(0, 0);
+                drawFinder(0, size - 7);
+                drawFinder(size - 7, 0);
+
+                for (const r of alignCenters) {
+                    for (const c of alignCenters) {
+                        if (isFunc[r][c]) continue;
+                        for (let dr = -2; dr <= 2; dr++) {
+                            for (let dc = -2; dc <= 2; dc++) {
+                                const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+                                setFunc(r + dr, c + dc, dark);
+                            }
+                        }
+                    }
+                }
+
+                for (let i = 8; i < size - 8; i++) {
+                    if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+                    if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+                }
+
+                for (let i = 0; i < 9; i++) {
+                    if (i !== 6) {
+                        isFunc[8][i] = 1;
+                        isFunc[i][8] = 1;
+                    }
+                }
+                for (let i = 0; i < 8; i++) {
+                    isFunc[8][size - 1 - i] = 1;
+                    isFunc[size - 1 - i][8] = 1;
+                }
+                setFunc(size - 8, 8, true);
+
+                const allBits = [];
+                finalCodewords.forEach(cw => {
+                    for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
+                });
+
+                let bitIdx = 0;
+                let up = true;
+                for (let right = size - 1; right >= 1; right -= 2) {
+                    if (right === 6) right = 5;
+                    for (let vert = 0; vert < size; vert++) {
+                        const r = up ? size - 1 - vert : vert;
+                        for (let dx = 0; dx < 2; dx++) {
+                            const c = right - dx;
+                            if (!isFunc[r][c]) {
+                                const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+                                const masked = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+                                modules[r][c] = masked ? 1 : -1;
+                            }
+                        }
+                    }
+                    up = !up;
+                }
+
+                const fmtBits = 0x77c4;
+                for (let i = 0; i < 15; i++) {
+                    const dark = ((fmtBits >> i) & 1) === 1;
+                    if (i < 6) modules[i][8] = dark ? 1 : -1;
+                    else if (i < 8) modules[i + 1][8] = dark ? 1 : -1;
+                    else modules[size - 15 + i][8] = dark ? 1 : -1;
+
+                    if (i < 8) modules[8][size - 1 - i] = dark ? 1 : -1;
+                    else if (i < 9) modules[8][15 - i] = dark ? 1 : -1;
+                    else modules[8][14 - i] = dark ? 1 : -1;
+                }
+
+                return { size, modules };
+            }
+
+            return { encode };
+        })();
+
+        function getStudentShareUrl(roomCode) {
+            const u = new URL(window.location.href);
+            u.search = '';
+            u.hash = '';
+            u.searchParams.set('room', roomCode);
+            u.searchParams.set('role', 'student');
+            return u.toString();
+        }
+
+        function openQrModal() {
+            if (STATE.isStudentLockedMode) return;
+            const room = (document.getElementById('input-room-code')?.value || STATE.roomCode || 'KT2026').trim().toUpperCase();
+            STATE.roomCode = room;
+            drawRealQrCanvas(room);
+            openModal('modal-qr');
+        }
+
+        function copyShareRoomUrl() {
+            const url = getStudentShareUrl(STATE.roomCode);
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製學生專用課室連結！', 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動複製網址。', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function generateNewRoomCode() {
+            if (STATE.isStudentLockedMode) return;
+            const newRoom = `KT${Math.floor(1000 + Math.random() * 9000)}`;
+            STATE.roomCode = newRoom;
+            document.getElementById('input-room-code').value = newRoom;
+            document.getElementById('header-room-code').textContent = newRoom;
+            const tRoom = document.getElementById('teacher-room-code');
+            if (tRoom) tRoom.textContent = newRoom;
+            try {
+                const u = new URL(window.location.href);
+                u.searchParams.set('room', newRoom);
+                u.searchParams.delete('role');
+                window.history.replaceState({}, '', u.toString());
+            } catch (e) {}
+            bindRoomSync(newRoom);
+            drawRealQrCanvas(newRoom);
+            refreshAll();
+            showToast(`已產生新房號：${newRoom}`, 'success');
+        }
+
+        function drawRealQrCanvas(roomCode) {
+            const shareUrl = getStudentShareUrl(roomCode);
+            document.getElementById('qr-room-display').textContent = roomCode;
+            document.getElementById('qr-url-text').textContent = shareUrl;
+
+            const canvas = document.getElementById('qr-canvas');
+            const ctx = canvas.getContext('2d');
+            const qr = QR_ENCODER.encode(shareUrl);
+            const quiet = 3;
+            const totalCells = qr.size + quiet * 2;
+            const scale = canvas.width / totalCells;
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#064E3B';
+            for (let r = 0; r < qr.size; r++) {
+                for (let c = 0; c < qr.size; c++) {
+                    if (qr.modules[r][c] === 1) {
+                        ctx.fillRect(
+                            Math.floor((c + quiet) * scale),
+                            Math.floor((r + quiet) * scale),
+                            Math.ceil(scale),
+                            Math.ceil(scale)
+                        );
+                    }
+                }
+            }
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            if (!box) return;
+            const el = document.createElement('div');
+            el.className = `toast-item ${type}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 3200);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+
+</body></html>
